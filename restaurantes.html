@@ -1,0 +1,1766 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>San José — Plataforma de Gestión de Restaurantes (Sprint 1)</title>
+  
+  <!-- Google Fonts: Plus Jakarta Sans & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  
+  <style>
+    /* ==========================================================================
+       PALETA: VERDES ORGÁNICOS + CAFÉ CÁLIDO + DORADO AMBARINO
+       ========================================================================== */
+    :root {
+      --bg-dark: #090e0b;
+      --bg-card: #111a14;
+      --surface-1: #1a261f;
+      --surface-2: #24332a;
+      --surface-hover: #2e4035;
+      
+      --border-subtle: rgba(132, 169, 140, 0.2);
+      --border-glow: rgba(212, 163, 89, 0.35);
+      
+      --green-salvia: #84a98c;
+      --green-light: #a3c9a8;
+      --green-emerald: #40916c;
+      --green-dark: #1b4332;
+      --green-subtle: rgba(132, 169, 140, 0.12);
+      
+      --brown-espresso: #2c1a11;
+      --brown-coffee: #4a3222;
+      --brown-warm: #7f5539;
+      --brown-subtle: rgba(127, 85, 57, 0.18);
+      
+      --gold-accent: #d4a359;
+      --gold-light: #e9c46a;
+      --gold-champagne: #f4a261;
+      --gold-subtle: rgba(212, 163, 89, 0.15);
+      
+      --text-main: #f4f7f5;
+      --text-muted: #cad2c5;
+      --text-dim: #94a3b8;
+      
+      --danger: #e63946;
+      --danger-bg: rgba(230, 57, 70, 0.12);
+      
+      --shadow-sm: 0 4px 12px rgba(0, 0, 0, 0.4);
+      --shadow-lg: 0 18px 42px rgba(0, 0, 0, 0.7);
+      --shadow-glow: 0 0 28px rgba(212, 163, 89, 0.18);
+      
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 20px;
+      --radius-full: 9999px;
+      
+      --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      line-height: 1.6;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      background-image: 
+        radial-gradient(circle at 10% 10%, rgba(132, 169, 140, 0.08) 0%, transparent 45%),
+        radial-gradient(circle at 90% 90%, rgba(127, 85, 57, 0.08) 0%, transparent 45%),
+        radial-gradient(circle at 50% 50%, rgba(212, 163, 89, 0.04) 0%, transparent 60%);
+    }
+
+    /* ==========================================================================
+       HEADER & NAV
+       ========================================================================== */
+    .top-bar {
+      background: rgba(17, 26, 20, 0.88);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-bottom: 1px solid var(--border-subtle);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .nav-container {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 1rem 1.75rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 1.1rem;
+    }
+
+    .brand-logo-img {
+      width: 48px;
+      height: 48px;
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-glow);
+      border: 1px solid var(--gold-accent);
+      background: var(--brown-espresso);
+      padding: 3px;
+      object-fit: cover;
+      transition: transform 0.3s ease;
+    }
+
+    .brand:hover .brand-logo-img {
+      transform: scale(1.05) rotate(-2deg);
+    }
+
+    .brand-title {
+      font-size: 1.4rem;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      background: linear-gradient(135deg, #ffffff 30%, var(--gold-light));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .brand-subtitle {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      font-weight: 500;
+      letter-spacing: 0.02em;
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.6rem;
+      padding: 0.4rem 0.95rem;
+      background: var(--green-subtle);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-full);
+      font-size: 0.78rem;
+      color: var(--green-light);
+      font-family: var(--font-mono);
+      font-weight: 500;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      background-color: var(--green-light);
+      border-radius: 50%;
+      box-shadow: 0 0 12px var(--green-light);
+    }
+
+    .hamburger-btn {
+      background: var(--surface-1);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-main);
+      padding: 0.5rem;
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 5px;
+      width: 44px;
+      height: 44px;
+      transition: all 0.25s ease;
+    }
+
+    .hamburger-btn:hover {
+      background: var(--surface-2);
+      border-color: var(--gold-accent);
+      transform: translateY(-1px);
+    }
+
+    .hamburger-line {
+      width: 100%;
+      height: 2px;
+      background-color: var(--gold-light);
+      border-radius: 2px;
+      transition: all 0.25s ease;
+    }
+
+    /* ==========================================================================
+       HERO BANNER
+       ========================================================================== */
+    .hero-banner {
+      background: linear-gradient(135deg, rgba(44, 26, 17, 0.6), rgba(27, 67, 50, 0.7));
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 1.75rem 2rem;
+      margin-bottom: 2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1.5rem;
+      box-shadow: var(--shadow-sm);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero-banner::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 4px;
+      height: 100%;
+      background: linear-gradient(to bottom, var(--gold-accent), var(--green-salvia));
+    }
+
+    .hero-text h1 {
+      font-size: 1.35rem;
+      font-weight: 700;
+      color: var(--text-main);
+      margin-bottom: 0.25rem;
+    }
+
+    .hero-text p {
+      font-size: 0.875rem;
+      color: var(--text-muted);
+    }
+
+    /* ==========================================================================
+       SIDE DRAWER
+       ========================================================================== */
+    .drawer-backdrop {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(9, 14, 11, 0.85);
+      backdrop-filter: blur(8px);
+      z-index: 1500;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .drawer-backdrop.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .drawer {
+      position: fixed;
+      top: 0;
+      right: -440px;
+      width: 100%;
+      max-width: 440px;
+      height: 100%;
+      background: var(--bg-card);
+      border-left: 1px solid var(--border-glow);
+      z-index: 1600;
+      transition: right 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+      padding: 2.25rem 1.75rem;
+      display: flex;
+      flex-direction: column;
+      box-shadow: var(--shadow-lg);
+      overflow-y: auto;
+    }
+
+    .drawer-backdrop.active .drawer {
+      right: 0;
+    }
+
+    .drawer-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 2rem;
+      padding-bottom: 1rem;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .drawer-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .drawer-nav-btn {
+      width: 100%;
+      text-align: left;
+      padding: 0.95rem 1.1rem;
+      background: var(--surface-1);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      color: var(--text-muted);
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+      margin-bottom: 0.85rem;
+      transition: all 0.25s;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .drawer-nav-btn:hover, .drawer-nav-btn.active {
+      background: var(--surface-2);
+      color: var(--gold-light);
+      border-color: var(--gold-accent);
+      transform: translateX(-2px);
+    }
+
+    /* ==========================================================================
+       BUTTONS & INPUTS
+       ========================================================================== */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0.7rem 1.35rem;
+      font-size: 0.875rem;
+      font-weight: 600;
+      border-radius: var(--radius-md);
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: all 0.25s ease;
+      text-decoration: none;
+      font-family: var(--font-sans);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--green-emerald), var(--brown-coffee));
+      color: #ffffff;
+      border-color: var(--gold-accent);
+      box-shadow: 0 4px 16px rgba(64, 145, 108, 0.35);
+    }
+
+    .btn-primary:hover {
+      background: linear-gradient(135deg, var(--gold-accent), var(--green-emerald));
+      color: var(--bg-dark);
+      box-shadow: 0 6px 20px rgba(212, 163, 89, 0.45);
+      transform: translateY(-2px);
+    }
+
+    .btn-secondary {
+      background: var(--surface-1);
+      color: var(--text-muted);
+      border-color: var(--border-subtle);
+    }
+
+    .btn-secondary:hover {
+      background: var(--surface-2);
+      color: var(--text-main);
+      border-color: var(--gold-accent);
+    }
+
+    .btn-danger {
+      background: var(--danger-bg);
+      color: var(--danger);
+      border-color: rgba(230, 57, 70, 0.3);
+    }
+
+    .btn-danger:hover {
+      background: var(--danger);
+      color: #fff;
+    }
+
+    .btn-sm {
+      padding: 0.45rem 0.95rem;
+      font-size: 0.8rem;
+    }
+
+    .form-control {
+      width: 100%;
+      padding: 0.7rem 0.95rem;
+      background: var(--bg-dark);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      color: var(--text-main);
+      font-size: 0.875rem;
+      font-family: var(--font-sans);
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .form-control:focus {
+      outline: none;
+      border-color: var(--gold-accent);
+      box-shadow: 0 0 0 3px rgba(212, 163, 89, 0.2);
+    }
+
+    select.form-control option {
+      background: var(--bg-card);
+      color: var(--text-main);
+    }
+
+    .input-group-dynamic {
+      display: flex;
+      gap: 0.5rem;
+    }
+
+    /* ==========================================================================
+       MAIN LAYOUT & FILTROS
+       ========================================================================== */
+    .container {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 2rem 1.75rem;
+      width: 100%;
+      flex: 1;
+    }
+
+    .view-panel {
+      display: none;
+    }
+
+    .view-panel.active {
+      display: block;
+    }
+
+    .filters-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 1.5rem;
+      margin-bottom: 1.75rem;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 1.1rem;
+      align-items: end;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .filter-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+    }
+
+    .filter-label {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--green-salvia);
+      font-weight: 700;
+    }
+
+    .stats-counter {
+      color: var(--gold-light);
+      font-size: 0.85rem;
+      margin-bottom: 1.25rem;
+      font-family: var(--font-mono);
+      font-weight: 500;
+    }
+
+    /* ==========================================================================
+       RESTAURANT GRID & TARJETAS
+       ========================================================================== */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      gap: 1.75rem;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .card:hover {
+      border-color: var(--border-glow);
+      transform: translateY(-6px);
+      box-shadow: var(--shadow-lg), var(--shadow-glow);
+    }
+
+    .card-img-wrapper {
+      height: 195px;
+      width: 100%;
+      background: var(--surface-1);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .card-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform 0.5s ease;
+    }
+
+    .card:hover .card-img {
+      transform: scale(1.05);
+    }
+
+    .card-price-tag {
+      position: absolute;
+      top: 1rem;
+      right: 1rem;
+      background: rgba(44, 26, 17, 0.88);
+      backdrop-filter: blur(8px);
+      padding: 0.3rem 0.75rem;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--gold-accent);
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--gold-light);
+    }
+
+    .card-body {
+      padding: 1.4rem;
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+    }
+
+    .card-title {
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: var(--text-main);
+      margin-bottom: 0.6rem;
+      line-height: 1.3;
+      cursor: pointer;
+      transition: color 0.2s ease;
+    }
+
+    .card-title:hover {
+      color: var(--gold-light);
+    }
+
+    .card-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+      font-size: 0.8rem;
+      margin-bottom: 1.2rem;
+    }
+
+    .tag {
+      background: var(--surface-1);
+      border: 1px solid var(--border-subtle);
+      padding: 0.2rem 0.65rem;
+      border-radius: var(--radius-sm);
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .tag-accent {
+      background: var(--brown-subtle);
+      border-color: rgba(127, 85, 57, 0.35);
+      color: var(--gold-accent);
+    }
+
+    .card-rating {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.85rem;
+      color: var(--text-main);
+      margin-top: auto;
+      padding-top: 1rem;
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    .rating-score {
+      font-weight: 700;
+      color: var(--gold-light);
+      font-size: 0.95rem;
+    }
+
+    .card-actions {
+      display: flex;
+      gap: 0.5rem;
+      margin-top: 1.1rem;
+    }
+
+    /* ==========================================================================
+       ESTILOS DEL MODAL DE PERFIL DEL RESTAURANTE
+       ========================================================================== */
+    .profile-hero {
+      position: relative;
+      height: 220px;
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      margin-bottom: 1.5rem;
+    }
+
+    .profile-hero img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .profile-hero-overlay {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      padding: 1.25rem;
+      background: linear-gradient(to top, rgba(9, 14, 11, 0.95), transparent);
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+    }
+
+    .profile-title {
+      font-size: 1.6rem;
+      font-weight: 800;
+      color: #ffffff;
+      line-height: 1.2;
+    }
+
+    .profile-badge {
+      background: var(--brown-espresso);
+      border: 1px solid var(--gold-accent);
+      color: var(--gold-light);
+      padding: 0.3rem 0.8rem;
+      border-radius: var(--radius-full);
+      font-size: 0.85rem;
+      font-weight: 700;
+    }
+
+    .profile-section-title {
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--gold-accent);
+      font-weight: 700;
+      margin-bottom: 0.75rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .profile-info-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .profile-info-box {
+      background: var(--surface-1);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 1rem;
+    }
+
+    .profile-info-label {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      margin-bottom: 0.25rem;
+    }
+
+    .profile-info-value {
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: var(--text-main);
+    }
+
+    .menu-preview-list {
+      display: grid;
+      gap: 0.75rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .menu-item-card {
+      background: var(--surface-1);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 0.85rem 1rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .menu-item-name {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--text-main);
+    }
+
+    .menu-item-desc {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .menu-item-price {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--gold-light);
+      font-family: var(--font-mono);
+    }
+
+    .reviews-summary {
+      background: var(--surface-1);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 1.2rem;
+      display: flex;
+      gap: 1.5rem;
+      align-items: center;
+      margin-bottom: 1.5rem;
+    }
+
+    .review-score-box {
+      text-align: center;
+      padding-right: 1.5rem;
+      border-right: 1px solid var(--border-subtle);
+    }
+
+    .review-score-num {
+      font-size: 2.2rem;
+      font-weight: 800;
+      color: var(--gold-light);
+      line-height: 1;
+    }
+
+    .review-score-stars {
+      color: var(--gold-accent);
+      font-size: 0.85rem;
+      margin-top: 0.25rem;
+    }
+
+    /* ==========================================================================
+       MODALES & FORMULARIOS
+       ========================================================================== */
+    .modal-backdrop {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(9, 14, 11, 0.85);
+      backdrop-filter: blur(10px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+
+    .modal-backdrop.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal {
+      background: var(--bg-card);
+      border: 1px solid var(--border-glow);
+      border-radius: var(--radius-lg);
+      width: 100%;
+      max-width: 680px;
+      padding: 2rem;
+      box-shadow: var(--shadow-lg);
+      transform: translateY(20px);
+      transition: transform 0.25s ease;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+
+    .modal-backdrop.active .modal {
+      transform: translateY(0);
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1.5rem;
+      padding-bottom: 0.85rem;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .modal-title {
+      font-size: 1.3rem;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .modal-close {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      font-size: 1.6rem;
+      cursor: pointer;
+      line-height: 1;
+      transition: color 0.2s;
+    }
+
+    .modal-close:hover {
+      color: var(--text-main);
+    }
+
+    .form-grid {
+      display: grid;
+      gap: 1.25rem;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+    }
+
+    .form-label {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .form-section-heading {
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--gold-accent);
+      font-weight: 700;
+      margin-top: 0.5rem;
+      padding-bottom: 0.3rem;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    /* ==========================================================================
+       VISTAS TÉCNICAS (EN DRAWER)
+       ========================================================================== */
+    .tech-panel {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 1.75rem;
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+    }
+
+    .tree-view {
+      color: var(--text-muted);
+      line-height: 1.8;
+    }
+
+    .tree-node {
+      color: var(--green-light);
+      font-weight: 600;
+    }
+
+    .endpoint-card {
+      background: var(--bg-dark);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 1rem;
+      margin-bottom: 1rem;
+    }
+
+    .method-badge {
+      display: inline-block;
+      padding: 0.2rem 0.55rem;
+      border-radius: var(--radius-sm);
+      font-size: 0.75rem;
+      font-weight: 700;
+      margin-right: 0.5rem;
+    }
+
+    .method-get { background: rgba(148, 163, 184, 0.2); color: #94a3b8; border: 1px solid rgba(148, 163, 184, 0.4); }
+    .method-post { background: rgba(163, 201, 168, 0.2); color: #a3c9a8; border: 1px solid rgba(163, 201, 168, 0.4); }
+    .method-patch { background: rgba(212, 163, 89, 0.2); color: #d4a359; border: 1px solid rgba(212, 163, 89, 0.4); }
+    .method-delete { background: rgba(230, 57, 70, 0.2); color: #e63946; border: 1px solid rgba(230, 57, 70, 0.4); }
+
+    .code-block {
+      background: var(--bg-dark);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 1rem;
+      color: var(--text-muted);
+      overflow-x: auto;
+      margin-top: 0.5rem;
+      font-size: 0.8rem;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 4.5rem 2rem;
+      background: var(--bg-card);
+      border: 1px dashed var(--border-subtle);
+      border-radius: var(--radius-lg);
+      grid-column: 1 / -1;
+    }
+
+    .empty-title {
+      font-size: 1.15rem;
+      font-weight: 600;
+      color: var(--text-main);
+      margin-bottom: 0.5rem;
+    }
+
+    .empty-desc {
+      font-size: 0.875rem;
+      color: var(--text-muted);
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 2rem;
+      right: 2rem;
+      background: var(--surface-2);
+      border: 1px solid var(--gold-accent);
+      color: var(--text-main);
+      padding: 0.85rem 1.4rem;
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-lg);
+      z-index: 2000;
+      transform: translateY(100px);
+      opacity: 0;
+      transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+      font-size: 0.875rem;
+      font-weight: 500;
+    }
+
+    .toast.show {
+      transform: translateY(0);
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Bar / Header -->
+  <header class="top-bar">
+    <div class="nav-container">
+      <div class="brand">
+        <!-- LOGO SAN JOSÉ -->
+        <svg class="brand-logo-img" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect width="100" height="100" rx="20" fill="#2c1a11"/>
+          <path d="M50 20C35 20 22 30 18 45H82C78 30 65 20 50 20Z" stroke="#d4a359" stroke-width="4" stroke-linecap="round"/>
+          <path d="M15 50H85" stroke="#84a98c" stroke-width="4" stroke-linecap="round"/>
+          <path d="M40 55L35 80M35 55V80M30 55L35 80" stroke="#84a98c" stroke-width="3" stroke-linecap="round"/>
+          <path d="M60 55L65 80M65 55V80" stroke="#84a98c" stroke-width="3" stroke-linecap="round"/>
+          <polygon points="50,28 53,35 60,35 54,39 56,46 50,42 44,46 46,39 40,35 47,35" fill="#d4a359"/>
+        </svg>
+        <div>
+          <div class="brand-title">San José</div>
+          <div class="brand-subtitle">Plataforma de Restaurantes (Sprint 1)</div>
+        </div>
+      </div>
+      <div class="nav-actions">
+        <div class="status-badge">
+          <span class="status-dot"></span>
+          GET /health 200 OK
+        </div>
+        <button class="btn btn-primary btn-sm" onclick="openCreateModal()">
+          Nuevo Restaurante
+        </button>
+        <button class="hamburger-btn" onclick="toggleDrawer()" title="Abrir Menú Técnico / API">
+          <div class="hamburger-line"></div>
+          <div class="hamburger-line"></div>
+          <div class="hamburger-line"></div>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- SIDE DRAWER (MENÚ HAMBURGUESA) -->
+  <div id="drawer-backdrop" class="drawer-backdrop" onclick="toggleDrawer()">
+    <div class="drawer" onclick="event.stopPropagation()">
+      <div class="drawer-header">
+        <div class="drawer-title">Opciones de Desarrollador</div>
+        <button class="modal-close" onclick="toggleDrawer()">&times;</button>
+      </div>
+      <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1.75rem;">
+        Alterna entre la interfaz pública y la consola técnica para verificar el estado de Firestore y FastAPI.
+      </p>
+
+      <button id="drawer-btn-restaurants" class="drawer-nav-btn active" onclick="switchTabFromDrawer('restaurants-view', 'drawer-btn-restaurants')">
+        <span>Vista Principal de Restaurantes</span>
+        <span style="font-size: 0.75rem; opacity: 0.6;">App</span>
+      </button>
+
+      <button id="drawer-btn-api" class="drawer-nav-btn" onclick="switchTabFromDrawer('api-view', 'drawer-btn-api')">
+        <span>Documentación API FastAPI (/api/v1)</span>
+        <span style="font-size: 0.75rem; opacity: 0.6;">JSON</span>
+      </button>
+
+      <button id="drawer-btn-arch" class="drawer-nav-btn" onclick="switchTabFromDrawer('arch-view', 'drawer-btn-arch')">
+        <span>Estructura del Proyecto (Sprint 1)</span>
+        <span style="font-size: 0.75rem; opacity: 0.6;">Files</span>
+      </button>
+
+      <div style="margin-top: auto; padding-top: 1.5rem; border-top: 1px solid var(--border-subtle); font-size: 0.78rem; color: var(--text-muted); font-family: var(--font-mono); line-height: 1.7;">
+        Firestore Emulator: 127.0.0.1:8080<br>
+        FastAPI Backend: http://localhost:8000
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Content Container -->
+  <main class="container">
+
+    <!-- BANNER HERO SUPERIOR -->
+    <div class="hero-banner">
+      <div class="hero-text">
+        <h1>Directorio Gastronómico — Proyecto San José</h1>
+        <p>Explora más de 20 establecimientos registrados. Haz clic en el nombre o imagen de cualquiera para abrir su perfil exclusivo con todos sus datos.</p>
+      </div>
+      <button class="btn btn-secondary btn-sm" onclick="toggleDrawer()">Ver Detalles de API</button>
+    </div>
+
+    <!-- VISTA 1: RESTAURANTES & FILTROS (PRINCIPAL) -->
+    <section id="restaurants-view" class="view-panel active">
+      
+      <!-- Card de Filtros -->
+      <div class="filters-card">
+        <div class="filter-group">
+          <label class="filter-label">Ciudad</label>
+          <select id="filter-city" class="form-control" onchange="applyFilters()">
+            <option value="">Todas las ciudades</option>
+          </select>
+        </div>
+
+        <div class="filter-group">
+          <label class="filter-label">Categoría</label>
+          <select id="filter-category" class="form-control" onchange="applyFilters()">
+            <option value="">Todas las categorías</option>
+          </select>
+        </div>
+
+        <div class="filter-group">
+          <label class="filter-label">Precio</label>
+          <select id="filter-price" class="form-control" onchange="applyFilters()">
+            <option value="">Cualquier precio</option>
+            <option value="1">$ (Económico)</option>
+            <option value="2">$$ (Moderado)</option>
+            <option value="3">$$$ (Costoso)</option>
+          </select>
+        </div>
+
+        <div class="filter-group">
+          <label class="filter-label">Ordenar Por</label>
+          <select id="filter-order" class="form-control" onchange="applyFilters()">
+            <option value="name">Nombre (A-Z)</option>
+            <option value="rating">Mayor Calificación</option>
+          </select>
+        </div>
+
+        <button class="btn btn-secondary" onclick="resetFilters()">Limpiar Filtros</button>
+      </div>
+
+      <div id="stats-counter" class="stats-counter">Cargando restaurantes registrados...</div>
+
+      <!-- Grid de Restaurantes -->
+      <div id="restaurant-grid" class="grid">
+        <!-- Renderizado dinámico vía JavaScript -->
+      </div>
+    </section>
+
+    <!-- VISTA 2: SIMULADOR DE ENDPOINTS FASTAPI -->
+    <section id="api-view" class="view-panel">
+      <div class="tech-panel">
+        <h2 style="color: var(--text-main); margin-bottom: 1rem; font-size: 1.15rem;">Endpoints Disponibles en FastAPI (/api/v1/restaurants)</h2>
+        
+        <div class="endpoint-card">
+          <div><span class="method-badge method-get">GET</span><code>/api/v1/restaurants</code></div>
+          <p style="margin-top: 0.5rem; color: var(--text-muted); font-size: 0.8rem;">Lista los restaurantes con soporte para query params: <code>category</code>, <code>city</code>, <code>price</code>, <code>order_by</code>.</p>
+        </div>
+
+        <div class="endpoint-card">
+          <div><span class="method-badge method-post">POST</span><code>/api/v1/restaurants</code></div>
+          <p style="margin-top: 0.5rem; color: var(--text-muted); font-size: 0.8rem;">Crea un nuevo documento de restaurante validado mediante <code>RestaurantCreate</code> (Pydantic).</p>
+        </div>
+
+        <div class="endpoint-card">
+          <div><span class="method-badge method-get">GET</span><code>/api/v1/restaurants/{id}</code></div>
+          <p style="margin-top: 0.5rem; color: var(--text-muted); font-size: 0.8rem;">Devuelve el detalle del restaurante. Retorna 404 si el documento no existe en Firestore.</p>
+        </div>
+
+        <div class="endpoint-card">
+          <div><span class="method-badge method-patch">PATCH</span><code>/api/v1/restaurants/{id}</code></div>
+          <p style="margin-top: 0.5rem; color: var(--text-muted); font-size: 0.8rem;">Actualiza parcialmente los campos permitidos usando el esquema <code>RestaurantUpdate</code>.</p>
+        </div>
+
+        <div class="endpoint-card">
+          <div><span class="method-badge method-delete">DELETE</span><code>/api/v1/restaurants/{id}</code></div>
+          <p style="margin-top: 0.5rem; color: var(--text-muted); font-size: 0.8rem;">Elimina el documento del emulador de Firestore y retorna HTTP status 204 No Content.</p>
+        </div>
+
+        <div style="margin-top: 1.5rem;">
+          <label class="filter-label">Última Respuesta del Emulador (JSON)</label>
+          <pre id="api-response-log" class="code-block">{ "status": "200 OK", "message": "Esperando interacción del CRUD..." }</pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- VISTA 3: ESTRUCTURA DEL PROYECTO -->
+    <section id="arch-view" class="view-panel">
+      <div class="tech-panel">
+        <h2 style="color: var(--text-main); margin-bottom: 1rem; font-size: 1.15rem;">Estructura de Archivos del Sprint 1</h2>
+        <div class="tree-view">
+          <div>friendlyeats-fastapi/</div>
+          <div>├── <span class="tree-node">app/</span></div>
+          <div>│   ├── main.py <span style="color: var(--text-dim);">(FastAPI app & Jinja2 templates setup)</span></div>
+          <div>│   ├── <span class="tree-node">core/</span></div>
+          <div>│   │   ├── config.py <span style="color: var(--text-dim);">(Pydantic Settings & .env reader)</span></div>
+          <div>│   │   └── firebase.py <span style="color: var(--text-dim);">(Firestore Emulator client connection)</span></div>
+          <div>│   ├── <span class="tree-node">domain/</span></div>
+          <div>│   │   └── schemas.py <span style="color: var(--text-dim);">(Pydantic schemas: Create, Update, Response)</span></div>
+          <div>│   ├── <span class="tree-node">repositories/</span></div>
+          <div>│   │   └── restaurant_repository.py <span style="color: var(--text-dim);">(Firestore collection operations)</span></div>
+          <div>│   ├── <span class="tree-node">services/</span></div>
+          <div>│   │   └── restaurant_service.py <span style="color: var(--text-dim);">(Business logic & error validation)</span></div>
+          <div>│   ├── <span class="tree-node">api/v1/</span></div>
+          <div>│   │   └── restaurants.py <span style="color: var(--text-dim);">(APIRouter endpoints)</span></div>
+          <div>│   └── <span class="tree-node">templates/</span></div>
+          <div>│       ├── base.html</div>
+          <div>│       ├── restaurants.html</div>
+          <div>│       ├── restaurant_detail.html</div>
+          <div>│       └── restaurant_form.html</div>
+          <div>├── <span class="tree-node">static/</span></div>
+          <div>│   ├── css/styles.css</div>
+          <div>│   └── js/app.js</div>
+          <div>├── <span class="tree-node">tests/</span></div>
+          <div>│   └── test_restaurants.py <span style="color: var(--text-dim);">(Pytest CRUD unit testing)</span></div>
+          <div>├── .env.example</div>
+          <div>├── firebase.json <span style="color: var(--text-dim);">(Firestore emulator port 8080 configuration)</span></div>
+          <div>└── requirements.txt</div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- MODAL: CREAR / EDITAR RESTAURANTE -->
+  <div id="modal-backdrop" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="modal-title" class="modal-title">Nuevo Restaurante</h3>
+        <button class="modal-close" onclick="closeModal()">&times;</button>
+      </div>
+      <form id="restaurant-form" onsubmit="handleFormSubmit(event)">
+        <input type="hidden" id="form-id">
+        
+        <div class="form-grid">
+          <div class="form-section-heading">Información General</div>
+
+          <div class="form-group">
+            <label class="form-label">Nombre del Restaurante</label>
+            <input type="text" id="form-name" class="form-control" placeholder="Ej: San José Central" required>
+          </div>
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+            <div class="form-group">
+              <label class="form-label">Categoría</label>
+              <div class="input-group-dynamic">
+                <select id="form-category-select" class="form-control" onchange="checkCustomCategory(this)">
+                  <!-- Opciones dinámicas -->
+                </select>
+                <input type="text" id="form-category-input" class="form-control" placeholder="Nueva categoría" style="display:none;">
+                <button type="button" class="btn btn-secondary btn-sm" onclick="toggleCustomField('category')">Otro</button>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Ciudad</label>
+              <div class="input-group-dynamic">
+                <select id="form-city-select" class="form-control" onchange="checkCustomCity(this)">
+                  <!-- Opciones dinámicas -->
+                </select>
+                <input type="text" id="form-city-input" class="form-control" placeholder="Nueva ciudad" style="display:none;">
+                <button type="button" class="btn btn-secondary btn-sm" onclick="toggleCustomField('city')">Otro</button>
+              </div>
+            </div>
+          </div>
+
+          <div style="display: grid; grid-template-columns: 1fr 2fr; gap: 1rem;">
+            <div class="form-group">
+              <label class="form-label">Rango de Precio</label>
+              <select id="form-price" class="form-control" required>
+                <option value="1">$ (Económico)</option>
+                <option value="2">$$ (Moderado)</option>
+                <option value="3">$$$ (Costoso)</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">URL de la Imagen (Unsplash)</label>
+              <input type="url" id="form-photo" class="form-control" placeholder="https://images.unsplash.com/..." required>
+            </div>
+          </div>
+
+          <div class="form-section-heading" style="margin-top: 0.5rem;">Datos Detallados del Perfil</div>
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+            <div class="form-group">
+              <label class="form-label">Horario de Atención</label>
+              <input type="text" id="form-schedule" class="form-control" placeholder="Ej: 11:00 AM - 11:30 PM" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Teléfono de Reservas</label>
+              <input type="text" id="form-phone" class="form-control" placeholder="Ej: +52 (222) 555-0199" required>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Reseña o Comentario Destacado</label>
+            <input type="text" id="form-review-text" class="form-control" placeholder="Ej: Excelente experiencia gastronómica" required>
+          </div>
+
+          <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 1rem;">
+            <div class="form-group">
+              <label class="form-label">Platillo #1 (Especialidad)</label>
+              <input type="text" id="form-dish1-name" class="form-control" placeholder="Nombre del platillo" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Precio Platillo #1</label>
+              <input type="text" id="form-dish1-price" class="form-control" placeholder="$290 MXN" required>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Descripción del Platillo #1</label>
+            <input type="text" id="form-dish1-desc" class="form-control" placeholder="Ingredientes frescos y preparación exclusiva." required>
+          </div>
+
+          <div style="display: flex; gap: 0.75rem; margin-top: 1rem;">
+            <button type="button" class="btn btn-secondary" style="flex: 1;" onclick="closeModal()">Cancelar</button>
+            <button type="submit" class="btn btn-primary" style="flex: 1;">Guardar Cambios</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: VISTA DE PERFIL COMPLETO DE RESTAURANTE -->
+  <div id="profile-backdrop" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-header" style="margin-bottom: 1rem; border: none; padding: 0;">
+        <span style="font-size: 0.75rem; color: var(--gold-accent); font-weight: 700; text-transform: uppercase;">Perfil de Restaurante</span>
+        <button class="modal-close" onclick="closeProfileModal()">&times;</button>
+      </div>
+      <div id="profile-content">
+        <!-- Generado dinámicamente -->
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toast" class="toast">Operación realizada exitosamente</div>
+
+  <!-- JavaScript logic & seed data -->
+  <script>
+    // BASE DE DATOS INICIAL CON 20 RESTAURANTES REGISTRADOS Y PERFILES COMPLETOS
+    const initialSeedData = [
+      { 
+        id: "doc_sanjose", name: "San José", category: "Fusión", city: "Puebla", price: 3, 
+        photoUrl: "https://images.unsplash.com/photo-1552566626-52f8b828add9?auto=format&fit=crop&w=600&q=80", avgRating: 5.0, numRatings: 120,
+        schedule: "11:00 AM - 11:30 PM", phone: "+52 (222) SAN-JOSE", reviewText: "Restaurante insignia del proyecto con el máximo control de calidad.",
+        dish1Name: "Plato Insignia San José", dish1Price: "$290 MXN", dish1Desc: "Receta exclusiva elaborada con altos estándares en Puebla."
+      },
+      { 
+        id: "doc_001", name: "La Abuela", category: "Mexicana", city: "Puebla", price: 2, 
+        photoUrl: "https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=600&q=80", avgRating: 4.9, numRatings: 48,
+        schedule: "12:00 PM - 10:00 PM", phone: "+52 (222) 444-1234", reviewText: "Auténtico sabor casero tradicional mexicano.",
+        dish1Name: "Mole Poblano Artesanal", dish1Price: "$240 MXN", dish1Desc: "Preparado con 30 ingredientes y chocolate de metate."
+      },
+      { 
+        id: "doc_002", name: "Trattoria Bella Vista", category: "Italiana", city: "CDMX", price: 3, 
+        photoUrl: "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=600&q=80", avgRating: 4.7, numRatings: 32,
+        schedule: "1:00 PM - 11:00 PM", phone: "+52 (55) 5123-9876", reviewText: "Excepcional pasta fresca hecha a mano.",
+        dish1Name: "Ravioli de la Nonna", dish1Price: "$280 MXN", dish1Desc: "Rellenos de requesón y espinaca con salsa pomodoro."
+      },
+      { 
+        id: "doc_003", name: "Sushi Zen", category: "Japonesa", city: "Monterrey", price: 3, 
+        photoUrl: "https://images.unsplash.com/photo-1579871494447-9811cf80d66c?auto=format&fit=crop&w=600&q=80", avgRating: 4.8, numRatings: 56,
+        schedule: "1:30 PM - 10:30 PM", phone: "+52 (81) 8333-4455", reviewText: "Pescado fresco del día con cortes tradicionales japoneses.",
+        dish1Name: "Roll Dragón Especial", dish1Price: "$310 MXN", dish1Desc: "Aguacate, camarón empanizado y anguila glaseada."
+      },
+      { 
+        id: "doc_004", name: "Café Botánico", category: "Cafetería", city: "Guadalajara", price: 1, 
+        photoUrl: "https://images.unsplash.com/photo-1501339847302-ac426a4a7cbb?auto=format&fit=crop&w=600&q=80", avgRating: 4.6, numRatings: 21,
+        schedule: "8:00 AM - 9:00 PM", phone: "+52 (33) 3616-7890", reviewText: "El mejor café de altura rodeado de plantas ornamentales.",
+        dish1Name: "Latte de Olla & Panqué", dish1Price: "$120 MXN", dish1Desc: "Café orgánico artesanal con canela y piloncillo."
+      },
+      { 
+        id: "doc_005", name: "El Faro Marisquería", category: "Mariscos", city: "Veracruz", price: 2, 
+        photoUrl: "https://images.unsplash.com/photo-1534422298391-e4f8c172dddb?auto=format&fit=crop&w=600&q=80", avgRating: 4.5, numRatings: 39,
+        schedule: "11:30 AM - 7:00 PM", phone: "+52 (229) 932-1122", reviewText: "Frescura inigualable directo del puerto jarocho.",
+        dish1Name: "Cóctel Campechano", dish1Price: "$220 MXN", dish1Desc: "Camarón, pulpo y callo con salsa especial de la casa."
+      },
+      { 
+        id: "doc_006", name: "Parrilla Don Pedro", category: "Cortes & Parrilla", city: "Querétaro", price: 3, 
+        photoUrl: "https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=600&q=80", avgRating: 4.9, numRatings: 61,
+        schedule: "2:00 PM - 11:30 PM", phone: "+52 (442) 212-3344", reviewText: "Cortes finos importados cocinados a las brasas.",
+        dish1Name: "Ribeye Sterling 400g", dish1Price: "$550 MXN", dish1Desc: "Corte marmoleado con guarnición de papas al romero."
+      },
+      { 
+        id: "doc_007", name: "Gran Palacio Wok", category: "China", city: "Tijuana", price: 2, 
+        photoUrl: "https://images.unsplash.com/photo-1563245372-f21724e3856d?auto=format&fit=crop&w=600&q=80", avgRating: 4.3, numRatings: 18,
+        schedule: "12:00 PM - 10:00 PM", phone: "+52 (664) 684-5566", reviewText: "Auténticos sabores orientales al wok estilo cantones.",
+        dish1Name: "Pollo Kung Pao", dish1Price: "$190 MXN", dish1Desc: "Trocitos de pollo salteados con cacahuate y chile seco."
+      },
+      { 
+        id: "doc_008", name: "Bistro Lumière", category: "Francesa", city: "Mérida", price: 3, 
+        photoUrl: "https://images.unsplash.com/photo-1550966871-3ed3cdb5ed0c?auto=format&fit=crop&w=600&q=80", avgRating: 4.8, numRatings: 27,
+        schedule: "1:00 PM - 11:00 PM", phone: "+52 (999) 923-8899", reviewText: "Alta cocina francesa en un ambiente romántico e iluminado.",
+        dish1Name: "Filete Bourguignon", dish1Price: "$390 MXN", dish1Desc: "Res estofada lentamente en vino tinto con champiñones."
+      },
+      { 
+        id: "doc_009", name: "Raíces Verdes", category: "Vegana", city: "Oaxaca", price: 1, 
+        photoUrl: "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=600&q=80", avgRating: 4.7, numRatings: 33,
+        schedule: "9:00 AM - 8:00 PM", phone: "+52 (951) 516-7788", reviewText: "Gastronomía basada en plantas con ingredientes oaxaqueños.",
+        dish1Name: "Bowl Oaxaqueño Orgánico", dish1Price: "$160 MXN", dish1Desc: "Quinoa, aguacate, chapulines tostados (opcional) y aderezo de chintextle."
+      },
+      { 
+        id: "doc_010", name: "Bangkok Street", category: "Tailandesa", city: "Cancún", price: 2, 
+        photoUrl: "https://images.unsplash.com/photo-1559847844-5315695dadae?auto=format&fit=crop&w=600&q=80", avgRating: 4.6, numRatings: 42,
+        schedule: "1:00 PM - 11:00 PM", phone: "+52 (998) 884-1234", reviewText: "Explosión de sabores exóticos frente al Caribe mexicano.",
+        dish1Name: "Pad Thai Tradicional", dish1Price: "$230 MXN", dish1Desc: "Fideos de arroz salteados con tamarindo, cacahuate y camarón."
+      },
+      { 
+        id: "doc_011", name: "The Burger Factory", category: "Hamburguesas", city: "Toluca", price: 1, 
+        photoUrl: "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=600&q=80", avgRating: 4.4, numRatings: 50,
+        schedule: "1:00 PM - 10:30 PM", phone: "+52 (722) 215-9900", reviewText: "Hamburguesas artesanales gigantes a la parrilla.",
+        dish1Name: "Burger Doble Tocino & BBQ", dish1Price: "$180 MXN", dish1Desc: "Carne 100% sirloin con queso cheddar fundido y aros de cebolla."
+      },
+      { 
+        id: "doc_012", name: "Pastelería Real", category: "Repostería", city: "Morelia", price: 1, 
+        photoUrl: "https://images.unsplash.com/photo-1588195538326-c5b1e9f80a1b?auto=format&fit=crop&w=600&q=80", avgRating: 4.9, numRatings: 19,
+        schedule: "10:00 AM - 8:00 PM", phone: "+52 (443) 312-4455", reviewText: "Dulces creaciones y repostería fina tradicional michoacana.",
+        dish1Name: "Pay de Cajete de Celaya", dish1Price: "$95 MXN", dish1Desc: "Base crujiente de galleta con crema de cajete artesanal."
+      },
+      { 
+        id: "doc_013", name: "Mesón Ibérico", category: "Española", city: "San Luis Potosí", price: 2, 
+        photoUrl: "https://images.unsplash.com/photo-1515443961218-a51367888e4b?auto=format&fit=crop&w=600&q=80", avgRating: 4.5, numRatings: 22,
+        schedule: "1:30 PM - 11:00 PM", phone: "+52 (444) 812-7766", reviewText: "Auténticas tapas españolas y jamón serrano de importación.",
+        dish1Name: "Tabla de Jamón Serrano y Quesos", dish1Price: "$340 MXN", dish1Desc: "Selección curada de embutidos ibéricos y manchego curado."
+      },
+      { 
+        id: "doc_014", name: "Oasis Libanés", category: "Árabe", city: "Puebla", price: 2, 
+        photoUrl: "https://images.unsplash.com/photo-1541518763669-27fef04b14ea?auto=format&fit=crop&w=600&q=80", avgRating: 4.6, numRatings: 29,
+        schedule: "12:30 PM - 10:00 PM", phone: "+52 (222) 237-8899", reviewText: "Tacos árabes tradicionales y especialidades de Medio Oriente.",
+        dish1Name: "Jericalla Oriental / Tacos Árabes", dish1Price: "$140 MXN", dish1Desc: "Carne marinada al carbón servida en pan árabe con jitomate y jocoque."
+      },
+      { 
+        id: "doc_015", name: "Origen Fusión", category: "Fusión", city: "León", price: 3, 
+        photoUrl: "https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=600&q=80", avgRating: 4.8, numRatings: 37,
+        schedule: "2:00 PM - 11:00 PM", phone: "+52 (477) 716-2233", reviewText: "Innovación culinaria combinando técnicas asiáticas y mexicanas.",
+        dish1Name: "Tacos de Atún Sellado al Cilantro", dish1Price: "$260 MXN", dish1Desc: "Atún aleta azul con costra de ajonjolí negro y reducción de piloncillo."
+      },
+      { 
+        id: "doc_016", name: "La Cabaña Alpina", category: "Suiza", city: "Toluca", price: 3, 
+        photoUrl: "https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=600&q=80", avgRating: 4.7, numRatings: 25,
+        schedule: "1:00 PM - 10:00 PM", phone: "+52 (722) 214-5566", reviewText: "Fondues de queso clásico y carnes frías en ambiente alpino.",
+        dish1Name: "Fondue de Queso Gruyère y Emmental", dish1Price: "$420 MXN", dish1Desc: "Servido con cubitos de pan artesanal y papas cambray."
+      },
+      { 
+        id: "doc_017", name: "Dragon Grill", category: "Coreana", city: "CDMX", price: 2, 
+        photoUrl: "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=600&q=80", avgRating: 4.8, numRatings: 44,
+        schedule: "1:00 PM - 11:30 PM", phone: "+52 (55) 5525-4433", reviewText: "Barbacoa coreana al centro de la mesa con guarniciones ilimitadas.",
+        dish1Name: "Samgyeopsal BBQ Coreano", dish1Price: "$310 MXN", dish1Desc: "Panceta de cerdo marinada a la parrilla con pasta ssamjang."
+      },
+      { 
+        id: "doc_018", name: "Cervecería Artesanal El Coyote", category: "Cervecería", city: "Aguascalientes", price: 1, 
+        photoUrl: "https://images.unsplash.com/photo-1501339847302-ac426a4a7cbb?auto=format&fit=crop&w=600&q=80", avgRating: 4.5, numRatings: 31,
+        schedule: "3:00 PM - 12:00 AM", phone: "+52 (449) 915-8822", reviewText: "Cerveza artesanal de producción local y alitas picantes.",
+        dish1Name: "Alitas BBQ Habanero & IPA", dish1Price: "$170 MXN", dish1Desc: "Bañadas en salsa de chile habanero y cerveza de la casa."
+      },
+      { 
+        id: "doc_019", name: "El Rincón Porteño", category: "Argentina", city: "Guadalajara", price: 3, 
+        photoUrl: "https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=600&q=80", avgRating: 4.9, numRatings: 52,
+        schedule: "1:30 PM - 11:00 PM", phone: "+52 (33) 3630-1199", reviewText: "Cortes argentinos y empanadas tradicionales horneadas.",
+        dish1Name: "Bife de Chorizo 450g", dish1Price: "$480 MXN", dish1Desc: "Corte jugoso acompañado de chimichurri y ensalada criolla."
+      },
+      { 
+        id: "doc_020", name: "Antojitos Doña Lucha", category: "Antojitos", city: "Puebla", price: 1, 
+        photoUrl: "https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=600&q=80", avgRating: 4.6, numRatings: 68,
+        schedule: "8:00 AM - 6:00 PM", phone: "+52 (222) 246-1100", reviewText: "Los mejores chalupas, cemitas y memelas tradicionales del barrio.",
+        dish1Name: "Cemita Poblana de Milanesa", dish1Price: "$95 MXN", dish1Desc: "Pan con ajonjolí, quesillo, aguacate, pápalo y milanesa crujiente."
+      }
+    ];
+
+    let restaurants = JSON.parse(localStorage.getItem('friendlyeats_sanjose_v5_data')) || initialSeedData;
+
+    function saveState() {
+      localStorage.setItem('friendlyeats_sanjose_v5_data', JSON.stringify(restaurants));
+      updateFilterDropdowns();
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      updateFilterDropdowns();
+      renderRestaurants(restaurants);
+    });
+
+    function updateFilterDropdowns(selectedCity = "", selectedCategory = "") {
+      const cities = [...new Set(restaurants.map(r => r.city))].sort();
+      const categories = [...new Set(restaurants.map(r => r.category))].sort();
+
+      const filterCity = document.getElementById('filter-city');
+      const currentCityVal = filterCity.value || selectedCity;
+      filterCity.innerHTML = '<option value="">Todas las ciudades</option>' + 
+        cities.map(c => `<option value="${c}" ${c === currentCityVal ? 'selected' : ''}>${c}</option>`).join('');
+
+      const filterCat = document.getElementById('filter-category');
+      const currentCatVal = filterCat.value || selectedCategory;
+      filterCat.innerHTML = '<option value="">Todas las categorías</option>' + 
+        categories.map(cat => `<option value="${cat}" ${cat === currentCatVal ? 'selected' : ''}>${cat}</option>`).join('');
+
+      const formCitySelect = document.getElementById('form-city-select');
+      formCitySelect.innerHTML = cities.map(c => `<option value="${c}">${c}</option>`).join('') + '<option value="OTHER_CUSTOM">+ Agregar nueva ciudad...</option>';
+
+      const formCatSelect = document.getElementById('form-category-select');
+      formCatSelect.innerHTML = categories.map(cat => `<option value="${cat}">${cat}</option>`).join('') + '<option value="OTHER_CUSTOM">+ Agregar nueva categoría...</option>';
+    }
+
+    function toggleCustomField(type) {
+      const selectEl = document.getElementById(`form-${type}-select`);
+      const inputEl = document.getElementById(`form-${type}-input`);
+      if (inputEl.style.display === 'none') {
+        selectEl.style.display = 'none';
+        inputEl.style.display = 'block';
+        inputEl.value = '';
+        inputEl.required = true;
+        inputEl.focus();
+      } else {
+        inputEl.style.display = 'none';
+        inputEl.required = false;
+        selectEl.style.display = 'block';
+      }
+    }
+
+    function checkCustomCategory(select) {
+      if (select.value === 'OTHER_CUSTOM') {
+        toggleCustomField('category');
+      }
+    }
+
+    function checkCustomCity(select) {
+      if (select.value === 'OTHER_CUSTOM') {
+        toggleCustomField('city');
+      }
+    }
+
+    function toggleDrawer() {
+      const drawer = document.getElementById('drawer-backdrop');
+      drawer.classList.toggle('active');
+    }
+
+    function switchTabFromDrawer(tabId, btnId) {
+      document.querySelectorAll('.drawer-nav-btn').forEach(btn => btn.classList.remove('active'));
+      document.querySelectorAll('.view-panel').forEach(panel => panel.classList.remove('active'));
+
+      document.getElementById(btnId).classList.add('active');
+      document.getElementById(tabId).classList.add('active');
+      toggleDrawer();
+    }
+
+    function renderRestaurants(items) {
+      const grid = document.getElementById('restaurant-grid');
+      const counter = document.getElementById('stats-counter');
+      grid.innerHTML = '';
+
+      counter.textContent = `Mostrando ${items.length} de ${restaurants.length} restaurantes registrados en la base de datos`;
+
+      if (items.length === 0) {
+        grid.innerHTML = `
+          <div class="empty-state">
+            <div class="empty-title">No se encontraron restaurantes</div>
+            <div class="empty-desc">Intenta cambiando los filtros o registra un nuevo restaurante.</div>
+          </div>
+        `;
+        return;
+      }
+
+      items.forEach(item => {
+        const priceSymbols = '$'.repeat(item.price);
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.innerHTML = `
+          <div class="card-img-wrapper" onclick="openProfileModal('${item.id}')" style="cursor: pointer;">
+            <img class="card-img" src="${item.photoUrl}" alt="${item.name}" loading="lazy">
+            <div class="card-price-tag">${priceSymbols}</div>
+          </div>
+          <div class="card-body">
+            <h3 class="card-title" onclick="openProfileModal('${item.id}')" title="Haz clic para ver el perfil">${item.name}</h3>
+            <div class="card-meta">
+              <span class="tag">${item.category}</span>
+              <span class="tag tag-accent">${item.city}</span>
+            </div>
+            <div class="card-rating">
+              <span>Rating:</span>
+              <span class="rating-score">${item.avgRating.toFixed(1)}</span>
+              <span style="color: var(--text-muted); font-size: 0.75rem;">(${item.numRatings} opiniones)</span>
+            </div>
+            <div class="card-actions">
+              <button class="btn btn-secondary btn-sm" style="flex: 1;" onclick="openProfileModal('${item.id}')">
+                Ver Perfil
+              </button>
+              <button class="btn btn-primary btn-sm" onclick="openEditModal('${item.id}')">
+                Editar
+              </button>
+              <button class="btn btn-danger btn-sm" onclick="deleteRestaurant('${item.id}')">
+                Eliminar
+              </button>
+            </div>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    // ABRIR PERFIL COMPLETO USANDO LOS DATOS REGISTRADOS
+    function openProfileModal(id) {
+      const item = restaurants.find(r => r.id === id);
+      if (!item) return;
+
+      const priceSymbols = '$'.repeat(item.price);
+      const profileContent = document.getElementById('profile-content');
+      
+      const isSanJose = item.name.toLowerCase() === 'san josé';
+      const subtitleDesc = isSanJose ? 'Sede Central & Corporativo Gastronómico' : `${item.category} • ${item.city}`;
+      
+      profileContent.innerHTML = `
+        <div class="profile-hero">
+          <img src="${item.photoUrl}" alt="${item.name}">
+          <div class="profile-hero-overlay">
+            <div>
+              <h2 class="profile-title">${item.name}</h2>
+              <div style="font-size: 0.85rem; color: var(--text-muted); margin-top: 0.2rem;">${subtitleDesc}</div>
+            </div>
+            <div class="profile-badge">${priceSymbols}</div>
+          </div>
+        </div>
+
+        <div class="profile-info-grid">
+          <div class="profile-info-box">
+            <div class="profile-info-label">Horario de Atención</div>
+            <div class="profile-info-value">${item.schedule || '12:00 PM - 11:00 PM'}</div>
+          </div>
+          <div class="profile-info-box">
+            <div class="profile-info-label">Contacto / Reservas</div>
+            <div class="profile-info-value">${item.phone || '+52 (222) 555-0199'}</div>
+          </div>
+          <div class="profile-info-box">
+            <div class="profile-info-label">ID Firestore</div>
+            <div class="profile-info-value" style="color: var(--green-light); font-family: var(--font-mono); font-size: 0.85rem;">${item.id}</div>
+          </div>
+        </div>
+
+        <div class="reviews-summary">
+          <div class="review-score-box">
+            <div class="review-score-num">${item.avgRating.toFixed(1)}</div>
+            <div class="review-score-stars">★★★★★</div>
+          </div>
+          <div>
+            <div style="font-size: 0.95rem; font-weight: 700; color: var(--text-main);">
+              ${item.reviewText || 'Excelente experiencia gastronómica recomendada.'}
+            </div>
+            <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 0.2rem;">Basado en ${item.numRatings} reseñas verificadas.</div>
+          </div>
+        </div>
+
+        <div class="profile-section-title">Especialidades del Menú</div>
+        <div class="menu-preview-list">
+          <div class="menu-item-card">
+            <div>
+              <div class="menu-item-name">${item.dish1Name || 'Especialidad de la Casa'}</div>
+              <div class="menu-item-desc">${item.dish1Desc || 'Preparación artesanal de alta calidad.'}</div>
+            </div>
+            <div class="menu-item-price">${item.dish1Price || '$240 MXN'}</div>
+          </div>
+        </div>
+
+        <div style="display: flex; gap: 0.75rem; padding-top: 1rem; border-top: 1px solid var(--border-subtle);">
+          <button class="btn btn-secondary" style="flex: 1;" onclick="closeProfileModal()">Cerrar Perfil</button>
+          <button class="btn btn-primary" style="flex: 1;" onclick="closeProfileModal(); openEditModal('${item.id}');">Editar Restaurante</button>
+        </div>
+      `;
+
+      document.getElementById('profile-backdrop').classList.add('active');
+      logApiResponse(`GET /api/v1/restaurants/${id} (Profile Loaded)`, item);
+    }
+
+    function closeProfileModal() {
+      document.getElementById('profile-backdrop').classList.remove('active');
+    }
+
+    function applyFilters() {
+      const city = document.getElementById('filter-city').value;
+      const category = document.getElementById('filter-category').value;
+      const price = document.getElementById('filter-price').value;
+      const orderBy = document.getElementById('filter-order').value;
+
+      let result = restaurants.filter(item => {
+        const matchesCity = !city || item.city === city;
+        const matchesCategory = !category || item.category === category;
+        const matchesPrice = !price || item.price === parseInt(price);
+        return matchesCity && matchesCategory && matchesPrice;
+      });
+
+      if (orderBy === 'name') {
+        result.sort((a, b) => a.name.localeCompare(b.name));
+      } else if (orderBy === 'rating') {
+        result.sort((a, b) => b.avgRating - a.avgRating);
+      }
+
+      renderRestaurants(result);
+      logApiResponse('GET /api/v1/restaurants (Filtered)', result);
+    }
+
+    function resetFilters() {
+      document.getElementById('filter-city').value = '';
+      document.getElementById('filter-category').value = '';
+      document.getElementById('filter-price').value = '';
+      document.getElementById('filter-order').value = 'name';
+      renderRestaurants(restaurants);
+      logApiResponse('GET /api/v1/restaurants', restaurants);
+    }
+
+    function openCreateModal() {
+      document.getElementById('modal-title').textContent = 'Nuevo Restaurante';
+      document.getElementById('form-id').value = '';
+      document.getElementById('restaurant-form').reset();
+      
+      document.getElementById('form-city-input').style.display = 'none';
+      document.getElementById('form-city-select').style.display = 'block';
+      document.getElementById('form-category-input').style.display = 'none';
+      document.getElementById('form-category-select').style.display = 'block';
+
+      updateFilterDropdowns();
+      document.getElementById('modal-backdrop').classList.add('active');
+    }
+
+    function openEditModal(id) {
+      const item = restaurants.find(r => r.id === id);
+      if (!item) return;
+
+      document.getElementById('modal-title').textContent = 'Editar Restaurante';
+      document.getElementById('form-id').value = item.id;
+      document.getElementById('form-name').value = item.name;
+      document.getElementById('form-price').value = item.price;
+      document.getElementById('form-photo').value = item.photoUrl;
+
+      document.getElementById('form-schedule').value = item.schedule || '';
+      document.getElementById('form-phone').value = item.phone || '';
+      document.getElementById('form-review-text').value = item.reviewText || '';
+      document.getElementById('form-dish1-name').value = item.dish1Name || '';
+      document.getElementById('form-dish1-price').value = item.dish1Price || '';
+      document.getElementById('form-dish1-desc').value = item.dish1Desc || '';
+
+      updateFilterDropdowns(item.city, item.category);
+
+      document.getElementById('form-city-select').value = item.city;
+      document.getElementById('form-city-input').style.display = 'none';
+      document.getElementById('form-city-select').style.display = 'block';
+
+      document.getElementById('form-category-select').value = item.category;
+      document.getElementById('form-category-input').style.display = 'none';
+      document.getElementById('form-category-select').style.display = 'block';
+
+      document.getElementById('modal-backdrop').classList.add('active');
+    }
+
+    function closeModal() {
+      document.getElementById('modal-backdrop').classList.remove('active');
+    }
+
+    function handleFormSubmit(e) {
+      e.preventDefault();
+      const id = document.getElementById('form-id').value;
+      const name = document.getElementById('form-name').value;
+      const price = parseInt(document.getElementById('form-price').value);
+      const photoUrl = document.getElementById('form-photo').value;
+
+      const cityInput = document.getElementById('form-city-input');
+      const citySelect = document.getElementById('form-city-select');
+      const city = (cityInput.style.display !== 'none' && cityInput.value.trim() !== '') ? cityInput.value.trim() : citySelect.value;
+
+      const catInput = document.getElementById('form-category-input');
+      const catSelect = document.getElementById('form-category-select');
+      const category = (catInput.style.display !== 'none' && catInput.value.trim() !== '') ? catInput.value.trim() : catSelect.value;
+
+      const schedule = document.getElementById('form-schedule').value;
+      const phone = document.getElementById('form-phone').value;
+      const reviewText = document.getElementById('form-review-text').value;
+      const dish1Name = document.getElementById('form-dish1-name').value;
+      const dish1Price = document.getElementById('form-dish1-price').value;
+      const dish1Desc = document.getElementById('form-dish1-desc').value;
+
+      if (id) {
+        const index = restaurants.findIndex(r => r.id === id);
+        if (index !== -1) {
+          restaurants[index] = { 
+            ...restaurants[index], 
+            name, category, city, price, photoUrl,
+            schedule, phone, reviewText, dish1Name, dish1Price, dish1Desc
+          };
+          showToast('Restaurante y perfil actualizados correctamente');
+          logApiResponse(`PATCH /api/v1/restaurants/${id}`, restaurants[index]);
+        }
+      } else {
+        const newDoc = {
+          id: 'doc_' + Date.now().toString().slice(-4),
+          name,
+          category,
+          city,
+          price,
+          photoUrl,
+          avgRating: 0.0,
+          numRatings: 0,
+          schedule,
+          phone,
+          reviewText,
+          dish1Name,
+          dish1Price,
+          dish1Desc
+        };
+        restaurants.unshift(newDoc);
+        showToast('Restaurante y perfil guardados exitosamente');
+        logApiResponse('POST /api/v1/restaurants (201 Created)', newDoc);
+      }
+
+      saveState();
+      applyFilters();
+      closeModal();
+    }
+
+    function deleteRestaurant(id) {
+      if (confirm('¿Estás seguro de eliminar este restaurante de Firestore?')) {
+        restaurants = restaurants.filter(r => r.id !== id);
+        saveState();
+        applyFilters();
+        showToast('Restaurante eliminado');
+        logApiResponse(`DELETE /api/v1/restaurants/${id} (204 No Content)`, { deleted: true, id });
+      }
+    }
+
+    function logApiResponse(endpoint, data) {
+      const logElement = document.getElementById('api-response-log');
+      if (logElement) {
+        logElement.textContent = `// Timestamp: ${new Date().toISOString()}\n// Response from: ${endpoint}\n\n` + JSON.stringify(data, null, 2);
+      }
+    }
+
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      toast.textContent = message;
+      toast.classList.add('show');
+      setTimeout(() => {
+        toast.classList.remove('show');
+      }, 3000);
+    }
+  </script>
+</body>
+</html>

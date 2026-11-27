@@ -1,0 +1,2324 @@
+<<<<<<<<<<<<<<<<<<<<<<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rutas Puebla — Plataforma de Gestión y Monitoreo de Paradas de Transporte Público</title>
+
+  <!-- Tipografías Inter y JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            navy: {
+              950: '#030B18',
+              900: '#071936',
+              800: '#0A244D',
+              700: '#0D47A1',
+            },
+            electric: {
+              600: '#0D47A1',
+              500: '#1976D2',
+              400: '#38BDF8',
+              300: '#00E5FF',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+  <!-- Chart.js para analítica diaria y de lugares/paradas -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+  <style>
+    :root {
+      --bg-deep: #030B18;
+      --bg-navy: #071936;
+      --cobalt: #0D47A1;
+      --electric: #1976D2;
+      --sky: #38BDF8;
+      --cyan: #00E5FF;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      background-color: var(--bg-deep);
+      color: #F0F8FF;
+      font-family: 'Inter', sans-serif;
+      overflow-x: hidden;
+    }
+
+    /* Red de movilidad animada de fondo */
+    #bg-network-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 0;
+      pointer-events: none;
+      opacity: 0.55;
+    }
+
+    /* Superficies glassmorphic en tonos azules */
+    .glass-panel {
+      background: linear-gradient(145deg, rgba(10, 36, 77, 0.74) 0%, rgba(7, 25, 54, 0.88) 100%);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(56, 189, 248, 0.24);
+      box-shadow: 0 14px 36px -12px rgba(2, 10, 28, 0.9), inset 0 1px 0 0 rgba(255, 255, 255, 0.08);
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.28s ease, box-shadow 0.28s ease;
+    }
+
+    .glass-panel:hover {
+      border-color: rgba(0, 229, 255, 0.45);
+      box-shadow: 0 18px 42px -12px rgba(0, 229, 255, 0.16), inset 0 1px 0 0 rgba(255, 255, 255, 0.14);
+    }
+
+    .kpi-card {
+      background: linear-gradient(135deg, rgba(13, 71, 161, 0.46) 0%, rgba(7, 25, 54, 0.92) 100%);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      transition: all 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .kpi-card:hover {
+      transform: translateY(-4px);
+      border-color: #00E5FF;
+      box-shadow: 0 14px 30px -8px rgba(0, 229, 255, 0.25);
+    }
+
+    /* Encabezado con degradado azul animado */
+    .hero-gradient {
+      background: linear-gradient(-45deg, #030B18, #071936, #0D47A1, #1976D2, #071936);
+      background-size: 300% 300%;
+      animation: heroShift 13s ease infinite;
+    }
+
+    @keyframes heroShift {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    /* Botón azul eléctrico */
+    .btn-electric {
+      background: linear-gradient(90deg, #0D47A1 0%, #1976D2 50%, #0284C7 100%);
+      background-size: 200% auto;
+      transition: all 0.28s ease;
+      box-shadow: 0 4px 18px rgba(25, 118, 210, 0.45);
+    }
+
+    .btn-electric:hover {
+      background-position: right center;
+      transform: translateY(-2px);
+      box-shadow: 0 8px 24px rgba(0, 229, 255, 0.42);
+    }
+
+    @keyframes floatSoft {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-5px); }
+    }
+
+    .animate-float-soft {
+      animation: floatSoft 5.5s ease-in-out infinite;
+    }
+
+    @keyframes slideUpFade {
+      from {
+        opacity: 0;
+        transform: translateY(12px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .animate-card-in {
+      animation: slideUpFade 0.32s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* Animaciones del Mapa Vectorial SVG de Puebla */
+    @keyframes markerRipple {
+      0% {
+        r: 7;
+        opacity: 0.9;
+      }
+      100% {
+        r: 22;
+        opacity: 0;
+      }
+    }
+
+    .svg-pulse-ring {
+      animation: markerRipple 2.2s infinite ease-out;
+      transform-origin: center;
+    }
+
+    @keyframes corridorDash {
+      to {
+        stroke-dashoffset: -36;
+      }
+    }
+
+    .corridor-flow {
+      stroke-dasharray: 10 8;
+      animation: corridorDash 1.6s linear infinite;
+    }
+
+    #puebla-vector-map {
+      user-select: none;
+      touch-action: none;
+    }
+
+    /* Scrollbar azul */
+    ::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #030B18;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #1976D2;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #00E5FF;
+    }
+  </style>
+</head>
+<body class="min-h-screen relative selection:bg-cyan-300 selection:text-navy-950">
+
+  <!-- Fondo de red animada -->
+  <canvas id="bg-network-canvas"></canvas>
+
+  <!-- Notificación Toast Flotante -->
+  <div id="toast-banner" class="hidden fixed bottom-5 right-5 z-50 max-w-md px-4 py-3.5 rounded-2xl shadow-2xl border backdrop-blur-xl flex items-center gap-3">
+    <div id="toast-icon" class="text-xl shrink-0"></div>
+    <div class="text-xs sm:text-sm">
+      <p id="toast-title" class="font-bold text-white"></p>
+      <p id="toast-desc" class="text-sky-200/85 text-xs mt-0.5"></p>
+    </div>
+    <button type="button" onclick="ocultarToast()" class="ml-auto text-sky-300 hover:text-white p-1">
+      <i class="fa-solid fa-xmark"></i>
+    </button>
+  </div>
+
+  <!-- Contenedor General -->
+  <div class="relative z-10 flex flex-col min-h-screen">
+
+    <!-- ENCABEZADO Y TELEMETRÍA REDIS CLOUD (30 MB / redis:// sin TLS) -->
+    <header class="hero-gradient border-b border-sky-400/25 sticky top-0 z-40 shadow-2xl shadow-navy-950/85">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 space-y-3.5">
+
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+          <!-- Marca y Título -->
+          <div class="flex items-center gap-3.5">
+            <div class="relative w-12 h-12 rounded-2xl bg-gradient-to-br from-cyan-300 via-electric-500 to-navy-700 p-[2px] shadow-lg shadow-cyan-400/25 animate-float-soft shrink-0">
+              <div class="w-full h-full bg-navy-950/90 rounded-[14px] flex items-center justify-center">
+                <i class="fa-solid fa-bus text-cyan-300 text-xl"></i>
+              </div>
+            </div>
+            <div>
+              <div class="flex items-center gap-2.5 flex-wrap">
+                <h1 class="text-lg sm:text-2xl font-extrabold tracking-tight bg-gradient-to-r from-white via-sky-200 to-cyan-300 bg-clip-text text-transparent">
+                  Rutas Puebla — Plataforma de Gestión y Monitoreo de Paradas de Transporte Público
+                </h1>
+              </div>
+              <p class="text-xs text-sky-200/80 mt-0.5">
+                Administración(<code class="text-cyan-300 font-mono">parada:{id}</code>) • Zona Metropolitana de Puebla
+              </p>
+            </div>
+          </div>
+
+          <!-- Estado de Conexión y Acceso Rápido <<<<<<<<-->
+          <div class="flex flex-wrap items-center gap-2.5">
+            <span class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-navy-950/85 border border-cyan-400/35 text-xs font-mono text-cyan-300">
+              <span class="w-2.5 h-2.5 rounded-full bg-cyan-300 animate-ping"></span>
+              <span id="redis-ping-badge">PING: PONG (11ms)</span>
+            </span>
+
+            <button
+              onclick="restaurarCatalogoPuebla()"
+              class="px-3 py-1.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/35 border border-sky-400/35 text-sky-100 text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer"
+            >
+              <i class="fa-solid fa-rotate-left text-cyan-300"></i>
+              <span>Restaurar Catálogo</span>
+            </button>
+          </div>
+        </div> --> 
+
+        <!-- Barra de Especificación Redis Cloud Plan Free 30 MB + Protocolo redis:// -->
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5 pt-2.5 border-t border-sky-400/15 text-xs">
+          <div class="md:col-span-5 flex items-center justify-between gap-2 px-3.5 py-2 rounded-xl bg-navy-950/80 border border-sky-400/25">
+            <div class="min-w-0">
+              <span class="text-[10px] uppercase tracking-wider text-sky-300/75 font-semibold block">
+                Cadena de Conexión
+              </span>
+              <code class="font-mono text-[11px] sm:text-xs text-cyan-300 truncate block">
+                redis://default:******:*****
+              </code>
+            </div>
+            <button
+              type="button"
+              onclick="copiarCadenaRedis()"
+              title="Copiar cadena redis://"
+              class="px-2.5 py-1.5 rounded-lg bg-sky-500/20 hover:bg-sky-500/35 border border-sky-400/30 text-cyan-300 text-[11px] font-mono shrink-0 transition cursor-pointer"
+            >
+              <i class="fa-regular fa-copy mr-1"></i>Copiar
+            </button>
+          </div>
+
+          <div class="md:col-span-4 flex flex-col justify-center px-3.5 py-2 rounded-xl bg-navy-950/80 border border-sky-400/25">
+            <div class="flex items-center justify-between text-[11px] font-mono mb-1">
+              <span class="text-sky-200">Memoria Plan Free: <strong class="text-cyan-300">30 MB</strong></span>
+              <span id="redis-memoria-texto" class="text-cyan-300 font-bold">0 B / 30 MB</span>
+            </div>
+            <div class="w-full h-1.5 rounded-full bg-navy-800 overflow-hidden">
+              <div id="redis-memoria-barra" class="h-full bg-gradient-to-r from-sky-400 to-cyan-300 rounded-full transition-all duration-500" style="width: 2%"></div>
+            </div>
+          </div>
+
+          <div class="md:col-span-3 flex items-center justify-between px-3.5 py-2 rounded-xl bg-navy-950/80 border border-sky-400/25">
+            <div>
+              <span class="text-[10px] uppercase tracking-wider text-sky-300/75 font-semibold block">Llaves Activas</span>
+              <span id="redis-claves-texto" class="font-mono text-xs sm:text-sm font-bold text-white">0 claves parada:*</span>
+            </div>
+            <span class="px-2 py-1 rounded-lg bg-blue-900/70 border border-sky-400/30 text-[10px] font-mono text-sky-200">
+              NO TLS
+            </span>
+          </div>
+        </div>
+
+      </div>
+    </header>  
+
+    <!-- CONTENIDO PRINCIPAL -->
+    <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6 flex-1">
+
+      <!-- TARJETAS KPI -->
+      <section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        <div class="kpi-card rounded-2xl p-5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-sky-300">Paradas Registradas</span>
+            <div class="w-9 h-9 rounded-xl bg-sky-500/20 border border-sky-400/30 flex items-center justify-center text-cyan-300">
+              <i class="fa-solid fa-location-dot"></i>
+            </div>
+          </div>
+          <div class="mt-3 flex items-baseline gap-2">
+            <span id="kpi-total-paradas" class="text-3xl font-extrabold text-white font-mono">0</span>
+            <span class="text-xs text-sky-200/75">documentos JSON</span>
+          </div>
+          <p class="text-[11px] text-sky-300/75 mt-2 font-mono">Prefijo único: parada:{id}</p>
+        </div>
+
+        <div class="kpi-card rounded-2xl p-5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-sky-300">Paradas Activas</span>
+            <div class="w-9 h-9 rounded-xl bg-cyan-500/20 border border-cyan-400/35 flex items-center justify-center text-cyan-300">
+              <i class="fa-solid fa-circle-check"></i>
+            </div>
+          </div>
+          <div class="mt-3 flex items-baseline gap-2">
+            <span id="kpi-activas" class="text-3xl font-extrabold text-cyan-300 font-mono">0</span>
+            <span class="text-xs text-sky-200/75">en operación (<span id="kpi-inactivas">0</span> inactivas)</span>
+          </div>
+          <div class="w-full h-1.5 bg-navy-950 rounded-full overflow-hidden mt-2.5">
+            <div id="kpi-operatividad-bar" class="h-full bg-gradient-to-r from-sky-400 to-cyan-300 transition-all duration-500" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <div class="kpi-card rounded-2xl p-5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-sky-300">Rutas Convergentes</span>
+            <div class="w-9 h-9 rounded-xl bg-sky-500/20 border border-sky-400/30 flex items-center justify-center text-cyan-300">
+              <i class="fa-solid fa-route"></i>
+            </div>
+          </div>
+          <div class="mt-3 flex items-baseline gap-2">
+            <span id="kpi-rutas-unicas" class="text-3xl font-extrabold text-white font-mono">0</span>
+            <span class="text-xs text-sky-200/75">líneas y alimentadoras</span>
+          </div>
+          <p class="text-[11px] text-sky-300/75 mt-2">RUTA L1, L2, L3, Ruta 72, Periférico</p>
+        </div>
+
+        <div class="kpi-card rounded-2xl p-5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-sky-300">Lugar con Mayor Flujo</span>
+            <div class="w-9 h-9 rounded-xl bg-sky-500/20 border border-sky-400/30 flex items-center justify-center text-cyan-300">
+              <i class="fa-solid fa-users"></i>
+            </div>
+          </div>
+          <div class="mt-3">
+            <span id="kpi-zona-top" class="text-xl font-extrabold text-white block truncate">CAPU / Blvd. Norte</span>
+            <span id="kpi-zona-top-sub" class="text-xs text-cyan-300 font-mono">12,900 ascensos/día</span>
+          </div>
+          <p class="text-[11px] text-sky-300/75 mt-1.5">Corredor troncal de alta demanda</p>
+        </div>
+      </section>
+
+      <!-- ANALÍTICA POR DÍA Y LUGARES CON MÁS PARADAS -->
+      <section id="seccion-analitica" class="glass-panel rounded-2xl p-5 sm:p-6 space-y-5">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div>
+            <div class="flex items-center gap-2.5 flex-wrap">
+              <i class="fa-solid fa-chart-column text-cyan-300 text-lg"></i>
+              <h2 class="text-lg sm:text-xl font-bold text-white">Analítica de Paradas y Afluencia por Día</h2>
+              <span class="px-2.5 py-0.5 text-[11px] font-mono rounded-full bg-cyan-400/15 text-cyan-300 border border-cyan-400/30">
+                LUNES A DOMINGO
+              </span>
+            </div>
+            <p class="text-xs text-sky-200/80 mt-1">
+              Selecciona un día o haz clic en las barras de la gráfica para consultar qué lugares de Puebla concentraron más paradas, horarios pico, rutas y ocupación.
+            </p>
+          </div>
+
+          <!-- Selector de días -->
+          <div id="day-selector-pills" class="flex flex-wrap gap-1.5"></div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <!-- Gráfica principal por día + gráfica de colonias (7 cols) -->
+          <div class="lg:col-span-7 space-y-5">
+            <div class="p-4 rounded-2xl bg-navy-950/75 border border-sky-400/20">
+              <div class="flex items-center justify-between gap-2 mb-3">
+                <h3 class="text-sm font-bold text-white">Paradas y Ascensos Diarios por Corredor en Puebla</h3>
+                <span class="text-[11px] font-mono text-cyan-300">Clic en día para filtrar</span>
+              </div>
+              <div class="h-[290px] sm:h-[320px] relative">
+                <canvas id="dailyStopsChart"></canvas>
+              </div>
+            </div>
+
+            <div class="p-4 rounded-2xl bg-navy-950/75 border border-sky-400/20">
+              <div class="flex items-center justify-between gap-2 mb-2">
+                <h3 class="text-sm font-bold text-white">Concentración de Paradas Registradas por Colonia</h3>
+                <span class="text-[11px] font-mono text-sky-300">Top 5 zonas</span>
+              </div>
+              <div class="h-[175px] relative">
+                <canvas id="coloniasChart"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <!-- Panel detallado de lugares con más paradas en el día seleccionado (5 cols) -->
+          <div class="lg:col-span-5 p-4 sm:p-5 rounded-2xl bg-navy-950/80 border border-sky-400/25 space-y-3.5">
+            <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-sky-400/15">
+              <div>
+                <h3 id="detalle-dia-titulo" class="text-sm sm:text-base font-bold text-white">
+                  Lugares con Más Paradas — Toda la Semana
+                </h3>
+                <p id="detalle-dia-resumen" class="text-xs text-sky-200/75 mt-0.5"></p>
+              </div>
+              <span id="detalle-dia-badge" class="px-2.5 py-1 rounded-xl bg-cyan-400/15 border border-cyan-400/35 font-mono text-xs font-bold text-cyan-300 shrink-0">
+                198,400 mov.
+              </span>
+            </div>
+
+            <div id="ranking-lugares-dia" class="space-y-2.5"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- MAPA DE PARADAS — PUEBLA (CARTOGRAFÍA VECTORIAL GEORREFERENCIADA SVG) -->
+      <section id="seccion-mapa" class="glass-panel rounded-2xl p-5 sm:p-6">
+        <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-4 mb-4">
+          <div>
+            <div class="flex items-center gap-2.5 flex-wrap">
+              <i class="fa-solid fa-map-location-dot text-cyan-300 text-lg"></i>
+              <h2 class="text-lg sm:text-xl font-bold text-white">Mapa de Paradas — Puebla</h2>
+              <span class="px-2.5 py-0.5 text-[11px] font-mono rounded-full bg-cyan-400/15 text-cyan-300 border border-cyan-400/30">
+                Cartografía Vectorial Georreferenciada de Puebla • WGS84
+              </span>
+            </div>
+            <p class="text-xs text-sky-200/80 mt-1">
+              Arrastra para mover el mapa, usa el zoom o los botones de zona y haz <strong class="text-cyan-300">clic en cualquier vialidad</strong> para capturar coordenadas en el formulario.
+            </p>
+          </div>
+
+          <!-- Controles de estilo y capas -->
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <button
+              type="button"
+              id="btn-tema-mapa"
+              onclick="alternarTemaMapa()"
+              class="px-3 py-1.5 rounded-xl bg-navy-950/90 hover:bg-sky-500/25 text-cyan-300 border border-sky-400/35 font-semibold flex items-center gap-1.5 transition cursor-pointer"
+            >
+              <i id="icon-tema-mapa" class="fa-solid fa-sun"></i>
+              <span id="texto-tema-mapa">Día Claro</span>
+            </button>
+
+            <button
+              type="button"
+              id="btn-toggle-corredores"
+              onclick="alternarCapaCorredores()"
+              class="px-3 py-1.5 rounded-xl bg-sky-500/25 text-white border border-cyan-400/45 font-medium flex items-center gap-1.5 transition cursor-pointer"
+            >
+              <i class="fa-solid fa-route text-cyan-300"></i>
+              <span>Corredores</span>
+            </button>
+
+            <button
+              type="button"
+              id="btn-toggle-cobertura"
+              onclick="alternarCapaCobertura()"
+              class="px-3 py-1.5 rounded-xl bg-sky-500/25 text-white border border-cyan-400/45 font-medium flex items-center gap-1.5 transition cursor-pointer"
+            >
+              <i class="fa-solid fa-bullseye text-cyan-300"></i>
+              <span>Cobertura 450m</span>
+            </button>
+
+            <button
+              type="button"
+              id="btn-toggle-etiquetas"
+              onclick="alternarCapaEtiquetas()"
+              class="px-3 py-1.5 rounded-xl bg-sky-500/25 text-white border border-cyan-400/45 font-medium flex items-center gap-1.5 transition cursor-pointer"
+            >
+              <i class="fa-solid fa-tag text-cyan-300"></i>
+              <span>Etiquetas</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Accesos directos por zonas de Puebla -->
+        <div class="flex flex-wrap items-center gap-1.5 mb-3">
+          <span class="text-[11px] font-semibold text-sky-300/80 mr-1">
+            <i class="fa-solid fa-compass text-cyan-300 mr-1"></i>Zonas:
+          </span>
+          <button type="button" onclick="enfocarZonaMapa('todo')" class="px-2.5 py-1 rounded-lg bg-navy-950/85 hover:bg-sky-500/25 border border-sky-400/25 text-[11px] font-semibold text-cyan-300 transition cursor-pointer">Todo Puebla</button>
+          <button type="button" onclick="enfocarZonaMapa('centro')" class="px-2.5 py-1 rounded-lg bg-navy-950/85 hover:bg-sky-500/25 border border-sky-400/25 text-[11px] font-medium text-sky-100 transition cursor-pointer">Centro / Zócalo</button>
+          <button type="button" onclick="enfocarZonaMapa('capu')" class="px-2.5 py-1 rounded-lg bg-navy-950/85 hover:bg-sky-500/25 border border-sky-400/25 text-[11px] font-medium text-sky-100 transition cursor-pointer">CAPU</button>
+          <button type="button" onclick="enfocarZonaMapa('buap')" class="px-2.5 py-1 rounded-lg bg-navy-950/85 hover:bg-sky-500/25 border border-sky-400/25 text-[11px] font-medium text-sky-100 transition cursor-pointer">CU BUAP</button>
+          <button type="button" onclick="enfocarZonaMapa('angelopolis')" class="px-2.5 py-1 rounded-lg bg-navy-950/85 hover:bg-sky-500/25 border border-sky-400/25 text-[11px] font-medium text-sky-100 transition cursor-pointer">Angelópolis</button>
+          <button type="button" onclick="enfocarZonaMapa('fuertes')" class="px-2.5 py-1 rounded-lg bg-navy-950/85 hover:bg-sky-500/25 border border-sky-400/25 text-[11px] font-medium text-sky-100 transition cursor-pointer">Los Fuertes</button>
+        </div>
+
+        <!-- Contenedor del Mapa Vectorial SVG Georreferenciado de Puebla -->
+        <div id="mapa-wrapper" class="relative rounded-2xl overflow-hidden border border-sky-400/35 shadow-2xl bg-[#051329] h-[440px] sm:h-[520px]">
+          <svg
+            id="puebla-vector-map"
+            viewBox="0 0 1000 620"
+            preserveAspectRatio="xMidYMid slice"
+            class="w-full h-full cursor-grab active:cursor-grabbing block"
+          >
+            <defs>
+              <pattern id="geo-grid" width="50" height="50" patternUnits="userSpaceOnUse">
+                <path d="M 50 0 L 0 0 0 50" fill="none" stroke="#1E40AF" stroke-opacity="0.24" stroke-width="0.8" />
+              </pattern>
+              <filter id="cyan-glow" x="-30%" y="-30%" width="160%" height="160%">
+                <feGaussianBlur stdDeviation="3" result="blur" />
+                <feMerge>
+                  <feMergeNode in="blur" />
+                  <feMergeNode in="SourceGraphic" />
+                </feMerge>
+              </filter>
+            </defs>
+
+            <g id="map-viewport-group">
+              <!-- Fondo y cuadrícula -->
+              <rect id="map-bg-rect" x="-400" y="-400" width="1800" height="1420" fill="#051329" />
+              <rect id="map-grid-rect" x="-400" y="-400" width="1800" height="1420" fill="url(#geo-grid)" />
+
+              <!-- Mancha urbana y áreas verdes representativas -->
+              <g id="capa-mancha-urbana">
+                <polygon
+                  id="poly-urbe"
+                  points="140,80 540,65 890,140 935,340 840,545 480,585 210,530 120,330"
+                  fill="#0A2246"
+                  fill-opacity="0.62"
+                  stroke="#1D4ED8"
+                  stroke-opacity="0.28"
+                  stroke-width="1.5"
+                />
+                <!-- Centro Histórico -->
+                <polygon
+                  points="445,265 535,260 545,345 445,345"
+                  fill="#0F346B"
+                  fill-opacity="0.68"
+                  stroke="#38BDF8"
+                  stroke-opacity="0.32"
+                  stroke-dasharray="4 3"
+                />
+                <!-- CU BUAP -->
+                <polygon
+                  points="435,445 535,445 545,515 435,515"
+                  fill="#064E3B"
+                  fill-opacity="0.5"
+                  stroke="#10B981"
+                  stroke-opacity="0.45"
+                  stroke-width="1.2"
+                />
+                <!-- Los Fuertes -->
+                <polygon
+                  points="565,195 660,190 670,255 570,255"
+                  fill="#064E3B"
+                  fill-opacity="0.5"
+                  stroke="#10B981"
+                  stroke-opacity="0.45"
+                  stroke-width="1.2"
+                />
+                <!-- Parque Ecológico Revolución Mexicana -->
+                <polygon
+                  points="575,335 635,335 635,390 575,390"
+                  fill="#064E3B"
+                  fill-opacity="0.46"
+                  stroke="#10B981"
+                  stroke-opacity="0.4"
+                />
+                <!-- Angelópolis -->
+                <polygon
+                  points="215,320 320,315 325,410 215,415"
+                  fill="#0D3B7A"
+                  fill-opacity="0.62"
+                  stroke="#38BDF8"
+                  stroke-opacity="0.35"
+                />
+              </g>
+
+              <!-- Ríos: Río Atoyac y Río Alseseca -->
+              <g id="capa-rios" fill="none" stroke-linecap="round">
+                <path
+                  d="M 195,20 C 210,140 245,230 220,335 C 195,435 235,525 270,610"
+                  stroke="#0284C7"
+                  stroke-opacity="0.58"
+                  stroke-width="7"
+                />
+                <path
+                  d="M 695,40 C 685,175 660,285 655,395 C 650,490 635,555 615,610"
+                  stroke="#0284C7"
+                  stroke-opacity="0.48"
+                  stroke-width="5"
+                />
+              </g>
+
+              <!-- Vialidades principales de Puebla -->
+              <g id="capa-vialidades" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                <!-- Autopista México - Puebla -->
+                <path d="M 65,95 Q 360,115 620,145 T 965,185" stroke="#1E3A8A" stroke-width="7" />
+                <path d="M 65,95 Q 360,115 620,145 T 965,185" stroke="#38BDF8" stroke-opacity="0.52" stroke-width="2" />
+
+                <!-- Periférico Ecológico -->
+                <path d="M 115,210 Q 150,435 340,545 T 835,485 Q 905,365 895,185" stroke="#1E3A8A" stroke-width="6.5" />
+                <path d="M 115,210 Q 150,435 340,545 T 835,485 Q 905,365 895,185" stroke="#38BDF8" stroke-opacity="0.44" stroke-width="1.8" />
+
+                <!-- Blvd. 5 de Mayo -->
+                <path d="M 455,135 L 515,265 L 542,338 L 518,415 L 485,495" stroke="#2563EB" stroke-opacity="0.78" stroke-width="4.5" />
+
+                <!-- Blvd. Norte / CAPU -->
+                <path d="M 275,165 L 438,142 L 565,195" stroke="#2563EB" stroke-opacity="0.72" stroke-width="4" />
+
+                <!-- Av. Reforma / Zaragoza -->
+                <path d="M 235,288 L 415,296 L 478,298 L 595,255 L 775,210" stroke="#2563EB" stroke-opacity="0.78" stroke-width="4.2" />
+
+                <!-- Blvd. Atlixcáyotl -->
+                <path d="M 215,465 L 265,355 L 335,322 L 485,365 L 675,372" stroke="#2563EB" stroke-opacity="0.74" stroke-width="4" />
+
+                <!-- Av. 11 Norte - Sur -->
+                <path d="M 412,155 L 415,296 L 418,455 L 420,565" stroke="#1D4ED8" stroke-opacity="0.68" stroke-width="3.5" />
+
+                <!-- Blvd. Valsequillo / CU BUAP -->
+                <path d="M 485,365 L 488,480 L 545,575" stroke="#1D4ED8" stroke-opacity="0.68" stroke-width="3.5" />
+
+                <!-- Carretera Puebla - Tehuacán -->
+                <path d="M 635,285 L 795,292 L 965,296" stroke="#1D4ED8" stroke-opacity="0.68" stroke-width="3.8" />
+              </g>
+
+              <!-- Etiquetas geográficas de calles y zonas -->
+              <g id="capa-etiquetas-geograficas" font-family="Inter, sans-serif" font-weight="600" pointer-events="none">
+                <text x="235" y="92" fill="#7DD3FC" fill-opacity="0.78" font-size="10" transform="rotate(6 235,92)">AUTOPISTA MÉXICO - PUEBLA</text>
+                <text x="165" y="455" fill="#7DD3FC" fill-opacity="0.72" font-size="10" transform="rotate(42 165,455)">PERIFÉRICO ECOLÓGICO</text>
+                <text x="192" y="210" fill="#38BDF8" fill-opacity="0.68" font-size="9" transform="rotate(78 192,210)">Río Atoyac</text>
+                <text x="678" y="150" fill="#38BDF8" fill-opacity="0.62" font-size="9" transform="rotate(84 678,150)">Río Alseseca</text>
+
+                <text x="488" y="294" fill="#E0F2FE" fill-opacity="0.92" font-size="11" font-weight="800">CENTRO HISTÓRICO</text>
+                <text x="455" y="482" fill="#6EE7B7" fill-opacity="0.92" font-size="10.5" font-weight="700">CU BUAP</text>
+                <text x="582" y="224" fill="#6EE7B7" fill-opacity="0.92" font-size="10" font-weight="700">LOS FUERTES</text>
+                <text x="232" y="378" fill="#93C5FD" fill-opacity="0.88" font-size="10" font-weight="700">ANGELÓPOLIS</text>
+                <text x="415" y="128" fill="#93C5FD" fill-opacity="0.88" font-size="10" font-weight="700">CAPU</text>
+                <text x="530" y="395" fill="#7DD3FC" fill-opacity="0.68" font-size="9" transform="rotate(-68 530,395)">Blvd. 5 de Mayo</text>
+                <text x="285" y="346" fill="#7DD3FC" fill-opacity="0.68" font-size="9" transform="rotate(-18 285,346)">Blvd. Atlixcáyotl</text>
+              </g>
+
+              <!-- Corredores troncales animados -->
+              <g id="capa-corredores-transporte" fill="none"></g>
+
+              <!-- Círculos de cobertura peatonal de 450m -->
+              <g id="capa-cobertura-paradas"></g>
+
+              <!-- Marcadores de paradas -->
+              <g id="capa-marcadores-paradas"></g>
+
+              <!-- Pin de captura de coordenadas -->
+              <g id="capa-pin-captura"></g>
+            </g>
+          </svg>
+
+          <!-- Botones de Zoom -->
+          <div class="absolute top-3 right-3 z-20 flex flex-col gap-1.5">
+            <button type="button" onclick="zoomMapa(1.25)" title="Acercar" class="w-9 h-9 rounded-xl bg-navy-950/90 hover:bg-sky-500/30 border border-sky-400/35 text-cyan-300 font-bold flex items-center justify-center shadow-lg transition cursor-pointer">
+              <i class="fa-solid fa-plus"></i>
+            </button>
+            <button type="button" onclick="zoomMapa(0.8)" title="Alejar" class="w-9 h-9 rounded-xl bg-navy-950/90 hover:bg-sky-500/30 border border-sky-400/35 text-cyan-300 font-bold flex items-center justify-center shadow-lg transition cursor-pointer">
+              <i class="fa-solid fa-minus"></i>
+            </button>
+            <button type="button" onclick="enfocarZonaMapa('todo')" title="Restablecer vista" class="w-9 h-9 rounded-xl bg-navy-950/90 hover:bg-sky-500/30 border border-sky-400/35 text-sky-200 text-xs flex items-center justify-center shadow-lg transition cursor-pointer">
+              <i class="fa-solid fa-expand"></i>
+            </button>
+          </div>
+
+          <!-- Popover / Tarjeta de información de parada seleccionada -->
+          <div id="map-stop-popover" class="hidden absolute top-3 left-3 z-30 max-w-xs w-full rounded-2xl bg-navy-950/95 border border-cyan-400/50 p-4 shadow-2xl backdrop-blur-xl animate-card-in">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <span id="pop-id" class="font-mono text-[10px] px-2 py-0.5 rounded bg-sky-500/20 text-cyan-300 border border-cyan-400/35">parada:pue-001</span>
+                <h4 id="pop-nombre" class="text-sm font-bold text-white mt-1.5 leading-snug">Parada Zócalo</h4>
+              </div>
+              <button type="button" onclick="cerrarPopoverMapa()" class="text-sky-300 hover:text-white p-1 cursor-pointer">
+                <i class="fa-solid fa-xmark"></i>
+              </button>
+            </div>
+            <p id="pop-ubicacion" class="text-xs text-sky-200/85 mt-1">
+              <i class="fa-solid fa-location-dot text-cyan-300 mr-1"></i>Centro Histórico, Puebla
+            </p>
+            <div id="pop-rutas" class="flex flex-wrap gap-1 mt-2.5"></div>
+            <div class="mt-3 pt-2.5 border-t border-sky-400/20 flex items-center justify-between gap-2">
+              <span id="pop-coords" class="font-mono text-[10px] text-sky-300">19.0431, -98.1982</span>
+              <div class="flex gap-1.5">
+                <button type="button" id="pop-btn-json" class="px-2.5 py-1 rounded-lg bg-sky-500/20 hover:bg-sky-500/35 text-cyan-300 font-mono text-[11px] font-semibold transition cursor-pointer">
+                  JSON
+                </button>
+                <button type="button" id="pop-btn-editar" class="px-2.5 py-1 rounded-lg bg-cyan-400 hover:bg-cyan-300 text-navy-950 text-[11px] font-bold transition cursor-pointer">
+                  Editar
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Coordenadas y Leyenda -->
+          <div class="absolute bottom-3 left-3 right-3 z-20 flex flex-col sm:flex-row sm:items-center justify-between gap-2 pointer-events-none">
+            <div id="map-coords-overlay" class="px-3 py-1.5 rounded-xl bg-navy-950/90 border border-sky-400/35 text-[11px] font-mono text-cyan-300 backdrop-blur-md self-start">
+              Centro Puebla: 19.0414, -98.2063 • Clic en el mapa para fijar coordenadas
+            </div>
+            <div class="flex flex-wrap items-center gap-3 px-3 py-1.5 rounded-xl bg-navy-950/90 border border-sky-400/30 text-[11px] text-sky-100 backdrop-blur-md self-start sm:self-auto">
+              <span class="inline-flex items-center gap-1.5">
+                <span class="w-2.5 h-2.5 rounded-full bg-cyan-300 shadow-[0_0_8px_#00E5FF]"></span> Activa
+              </span>
+              <span class="inline-flex items-center gap-1.5">
+                <span class="w-2.5 h-2.5 rounded-full bg-slate-400"></span> Inactiva
+              </span>
+              <span class="inline-flex items-center gap-1.5">
+                <span class="w-4 h-0.5 bg-cyan-300 inline-block"></span> Corredor Troncal
+              </span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- CRUD DE PARADAS (parada:{id}) + VISOR CLAVE-VALOR JSON -->
+      <section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- Formulario CRUD (5 columnas) -->
+        <div id="panel-formulario" class="lg:col-span-5 glass-panel rounded-2xl p-5 sm:p-6 lg:sticky lg:top-28">
+          <div class="flex items-center justify-between mb-4">
+            <div class="flex items-center gap-2.5">
+              <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-400 to-blue-700 flex items-center justify-center text-white shadow-md">
+                <i id="form-icon" class="fa-solid fa-plus"></i>
+              </div>
+              <div>
+                <h2 id="titulo-formulario" class="text-lg font-bold text-white">Registrar Parada</h2>
+                <p class="text-[11px] text-sky-300 font-mono">SET parada:{id} JSON</p>
+              </div>
+            </div>
+            <span id="modo-edicion-badge" class="hidden px-2.5 py-1 rounded-lg bg-amber-500/20 border border-amber-400/40 text-amber-300 text-xs font-semibold">
+              Editando
+            </span>
+          </div>
+
+          <form id="form-parada" class="space-y-3.5">
+            <input type="hidden" id="parada-id" />
+
+            <div>
+              <label for="nombre" class="block text-xs font-semibold text-sky-200 mb-1">Nombre de la Parada *</label>
+              <input
+                type="text"
+                id="nombre"
+                required
+                placeholder="Ej. Parada Zócalo"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-navy-950/80 border border-sky-400/25 text-white placeholder-sky-400/40 text-sm focus:outline-none focus:border-cyan-300 transition"
+              />
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="colonia" class="block text-xs font-semibold text-sky-200 mb-1">Colonia *</label>
+                <input
+                  type="text"
+                  id="colonia"
+                  required
+                  placeholder="Ej. Centro"
+                  class="w-full px-3.5 py-2.5 rounded-xl bg-navy-950/80 border border-sky-400/25 text-white placeholder-sky-400/40 text-sm focus:outline-none focus:border-cyan-300 transition"
+                />
+              </div>
+              <div>
+                <label for="municipio" class="block text-xs font-semibold text-sky-200 mb-1">Municipio</label>
+                <input
+                  type="text"
+                  id="municipio"
+                  value="Puebla"
+                  required
+                  class="w-full px-3.5 py-2.5 rounded-xl bg-navy-950/80 border border-sky-400/25 text-white text-sm focus:outline-none focus:border-cyan-300 transition"
+                />
+              </div>
+            </div>
+
+            <!-- Coordenadas -->
+            <div class="p-3 rounded-xl bg-navy-950/65 border border-sky-400/20 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold text-sky-200">Coordenadas *</span>
+                <button
+                  type="button"
+                  onclick="enfocarMapaParaCaptura()"
+                  class="text-[11px] font-semibold text-cyan-300 hover:text-white flex items-center gap-1 transition cursor-pointer"
+                >
+                  <i class="fa-solid fa-location-crosshairs"></i> Fijar en mapa
+                </button>
+              </div>
+              <div class="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label for="latitud" class="block text-[10px] text-sky-300/80 mb-0.5 font-mono">Latitud</label>
+                  <input
+                    type="number"
+                    id="latitud"
+                    step="any"
+                    required
+                    placeholder="19.0431"
+                    class="w-full px-3 py-2 rounded-lg bg-navy-900 border border-sky-400/25 text-white font-mono text-xs focus:outline-none focus:border-cyan-300"
+                  />
+                </div>
+                <div>
+                  <label for="longitud" class="block text-[10px] text-sky-300/80 mb-0.5 font-mono">Longitud</label>
+                  <input
+                    type="number"
+                    id="longitud"
+                    step="any"
+                    required
+                    placeholder="-98.1937"
+                    class="w-full px-3 py-2 rounded-lg bg-navy-900 border border-sky-400/25 text-white font-mono text-xs focus:outline-none focus:border-cyan-300"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <!-- Rutas -->
+            <div>
+              <label for="rutas" class="block text-xs font-semibold text-sky-200 mb-1">Rutas (separadas por coma) *</label>
+              <input
+                type="text"
+                id="rutas"
+                required
+                placeholder="Ruta 1, Ruta 15, Ruta 72"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-navy-950/80 border border-sky-400/25 text-white placeholder-sky-400/40 text-sm focus:outline-none focus:border-cyan-300 transition"
+              />
+              <div class="flex flex-wrap gap-1.5 mt-2">
+                <button type="button" onclick="agregarRutaRapida('RUTA Línea 1')" class="px-2 py-0.5 rounded-md bg-sky-500/15 hover:bg-sky-500/30 border border-sky-400/25 text-[11px] text-sky-200 transition cursor-pointer">+ RUTA L1</button>
+                <button type="button" onclick="agregarRutaRapida('RUTA Línea 2')" class="px-2 py-0.5 rounded-md bg-sky-500/15 hover:bg-sky-500/30 border border-sky-400/25 text-[11px] text-sky-200 transition cursor-pointer">+ RUTA L2</button>
+                <button type="button" onclick="agregarRutaRapida('RUTA Línea 3')" class="px-2 py-0.5 rounded-md bg-sky-500/15 hover:bg-sky-500/30 border border-sky-400/25 text-[11px] text-sky-200 transition cursor-pointer">+ RUTA L3</button>
+                <button type="button" onclick="agregarRutaRapida('Ruta 72')" class="px-2 py-0.5 rounded-md bg-sky-500/15 hover:bg-sky-500/30 border border-sky-400/25 text-[11px] text-sky-200 transition cursor-pointer">+ Ruta 72</button>
+                <button type="button" onclick="agregarRutaRapida('Periférico')" class="px-2 py-0.5 rounded-md bg-sky-500/15 hover:bg-sky-500/30 border border-sky-400/25 text-[11px] text-sky-200 transition cursor-pointer">+ Periférico</button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label for="activa" class="block text-xs font-semibold text-sky-200 mb-1">Estado</label>
+                <select
+                  id="activa"
+                  class="w-full px-3.5 py-2.5 rounded-xl bg-navy-950/80 border border-sky-400/25 text-white text-sm focus:outline-none focus:border-cyan-300"
+                >
+                  <option value="true">Activa (true)</option>
+                  <option value="false">Inactiva (false)</option>
+                </select>
+              </div>
+              <div>
+                <label for="dia-pico" class="block text-xs font-semibold text-sky-200 mb-1">Día Mayor Demanda</label>
+                <select
+                  id="dia-pico"
+                  class="w-full px-3.5 py-2.5 rounded-xl bg-navy-950/80 border border-sky-400/25 text-white text-sm focus:outline-none focus:border-cyan-300"
+                >
+                  <option value="Lunes">Lunes</option>
+                  <option value="Martes">Martes</option>
+                  <option value="Miércoles">Miércoles</option>
+                  <option value="Jueves">Jueves</option>
+                  <option value="Viernes" selected>Viernes</option>
+                  <option value="Sábado">Sábado</option>
+                  <option value="Domingo">Domingo</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="pt-2 flex items-center gap-2.5">
+              <button
+                type="submit"
+                id="btn-guardar"
+                class="flex-1 btn-electric text-white font-bold py-2.5 px-4 rounded-xl text-sm flex items-center justify-center gap-2 cursor-pointer"
+              >
+                <i class="fa-solid fa-floppy-disk"></i>
+                <span>Guardar Parada</span>
+              </button>
+              <button
+                type="button"
+                id="btn-cancelar"
+                class="hidden px-4 py-2.5 rounded-xl bg-slate-700/80 hover:bg-slate-600 text-white text-sm font-semibold transition cursor-pointer"
+              >
+                Cancelar
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Listado de Paradas + Visor Clave-Valor JSON Seleccionado (7 columnas) -->
+        <div class="lg:col-span-7 space-y-5">
+          <div class="glass-panel rounded-2xl p-5 sm:p-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+              <div>
+                <h2 class="text-lg sm:text-xl font-bold text-white flex items-center gap-2">
+                  <span>Paradas Registradas</span>
+                  <span id="contador-lista-badge" class="px-2.5 py-0.5 text-xs font-mono rounded-full bg-cyan-400/20 text-cyan-300 border border-cyan-400/35">
+                    0
+                  </span>
+                </h2>
+                <p class="text-xs text-sky-200/75">Llaves almacenadas como documentos JSON (<code class="text-cyan-300 font-mono">parada:{id}</code>)</p>
+              </div>
+
+              <button
+                type="button"
+                id="btn-recargar"
+                onclick="sincronizarClaves()"
+                class="self-start sm:self-auto px-3.5 py-2 rounded-xl bg-sky-500/20 hover:bg-sky-500/35 border border-sky-400/35 text-cyan-300 text-xs font-semibold flex items-center gap-2 transition cursor-pointer"
+              >
+                <i id="icon-sync" class="fa-solid fa-arrows-rotate"></i>
+                <span>Actualizar Lista</span>
+              </button>
+            </div>
+
+            <!-- Buscador y Filtro -->
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 mb-4">
+              <div class="sm:col-span-8 relative">
+                <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-sky-400 text-xs"></i>
+                <input
+                  type="text"
+                  id="buscador-paradas"
+                  placeholder="Buscar por nombre, ID (pue-001), colonia o ruta..."
+                  class="w-full pl-9 pr-3.5 py-2.5 rounded-xl bg-navy-950/85 border border-sky-400/25 text-white placeholder-sky-400/45 text-xs sm:text-sm focus:outline-none focus:border-cyan-300 transition"
+                />
+              </div>
+              <div class="sm:col-span-4">
+                <select
+                  id="filtro-estado"
+                  class="w-full px-3 py-2.5 rounded-xl bg-navy-950/85 border border-sky-400/25 text-sky-100 text-xs sm:text-sm focus:outline-none focus:border-cyan-300"
+                >
+                  <option value="todas">Todas</option>
+                  <option value="activas">Activas</option>
+                  <option value="inactivas">Inactivas</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Tarjetas de paradas -->
+            <div id="lista-paradas" class="space-y-3 max-h-[540px] overflow-y-auto pr-1"></div>
+          </div>
+
+          <!-- Visor Clave-Valor JSON en Vivo del Registro Seleccionado -->
+          <div class="glass-panel rounded-2xl p-5">
+            <div class="flex items-center justify-between gap-2 mb-2.5">
+              <div class="flex items-center gap-2">
+                <i class="fa-solid fa-database text-cyan-300 text-sm"></i>
+                <h3 class="text-sm font-bold text-white">Documento Clave-Valor Seleccionado</h3>
+                <span id="visor-kv-clave" class="font-mono text-xs px-2 py-0.5 rounded bg-navy-950 text-cyan-300 border border-cyan-400/30">
+                  parada:pue-001
+                </span>
+              </div>
+              <span id="visor-kv-tamano" class="font-mono text-[11px] text-sky-300">0 B</span>
+            </div>
+            <pre id="visor-kv-json" class="p-3.5 rounded-xl bg-navy-950/90 border border-sky-400/20 text-cyan-300 font-mono text-xs overflow-x-auto leading-relaxed"></pre>
+          </div>
+        </div>
+
+      </section>
+    </main>
+
+    <!-- PIE DE PÁGINA -->
+    <footer class="border-t border-sky-400/15 bg-navy-950/90 mt-10 py-5 px-4">
+      <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-sky-300/75">
+        <div class="flex items-center gap-2">
+          <span class="font-bold text-white">Rutas Puebla</span>
+          <span>•</span>
+          <span>Gestión de Paradas de Transporte Público</span>
+        </div>
+        <div class="font-mono text-[11px] text-sky-300/80 text-center sm:text-right">
+          Redis Cloud Free Tier <span class="text-cyan-300">30 MB</span> • <span class="text-cyan-300">redis://</span> (sin TLS) • Puebla, Pue.
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- MODAL DE CONFIRMACIÓN PARA ELIMINAR PARADA -->
+  <div id="modal-eliminar" class="hidden fixed inset-0 z-50 bg-navy-950/80 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="glass-panel max-w-md w-full rounded-2xl p-6 border border-rose-400/40 shadow-2xl animate-card-in">
+      <div class="flex items-center gap-3 text-rose-400 mb-3">
+        <div class="w-10 h-10 rounded-xl bg-rose-500/20 border border-rose-400/30 flex items-center justify-center text-lg">
+          <i class="fa-solid fa-trash-can"></i>
+        </div>
+        <div>
+          <h3 class="text-base font-bold text-white">Eliminar Parada</h3>
+          <p id="modal-eliminar-clave" class="text-xs font-mono text-rose-300">DEL parada:pue-001</p>
+        </div>
+      </div>
+      <p class="text-xs sm:text-sm text-sky-100/90 leading-relaxed">
+        ¿Deseas eliminar <strong id="modal-eliminar-nombre" class="text-white">esta parada</strong>? Se borrará la llave <code class="font-mono text-rose-300">parada:{id}</code> del conjunto de datos.
+      </p>
+      <div class="mt-5 flex justify-end gap-2.5">
+        <button type="button" onclick="cerrarModalEliminar()" class="px-4 py-2 rounded-xl bg-slate-700/80 hover:bg-slate-600 text-white text-xs font-semibold transition cursor-pointer">
+          Cancelar
+        </button>
+        <button type="button" id="btn-confirmar-eliminar" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold shadow-lg shadow-rose-600/30 transition cursor-pointer">
+          Eliminar Parada
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. FONDO ANIMADO DE NODOS Y RUTAS EN TONOS AZULES
+    // =========================================================================
+    (function iniciarRedFondo() {
+      const canvas = document.getElementById('bg-network-canvas');
+      const ctx = canvas.getContext('2d');
+      let width = 0;
+      let height = 0;
+      let particles = [];
+
+      function crearNodos() {
+        const total = Math.min(Math.floor((width * height) / 24000), 55);
+        particles = Array.from({ length: total }, () => ({
+          x: Math.random() * width,
+          y: Math.random() * height,
+          vx: (Math.random() - 0.5) * 0.45,
+          vy: (Math.random() - 0.5) * 0.45,
+          r: Math.random() * 2 + 1.2
+        }));
+      }
+
+      function redimensionar() {
+        width = canvas.width = window.innerWidth;
+        height = canvas.height = window.innerHeight;
+        crearNodos();
+      }
+
+      function animarFrame() {
+        ctx.clearRect(0, 0, width, height);
+
+        for (let i = 0; i < particles.length; i++) {
+          const p = particles[i];
+          p.x += p.vx;
+          p.y += p.vy;
+
+          if (p.x < 0 || p.x > width) p.vx *= -1;
+          if (p.y < 0 || p.y > height) p.vy *= -1;
+
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(56, 189, 248, 0.55)';
+          ctx.fill();
+
+          for (let j = i + 1; j < particles.length; j++) {
+            const p2 = particles[j];
+            const dx = p.x - p2.x;
+            const dy = p.y - p2.y;
+            const dist = Math.hypot(dx, dy);
+            if (dist < 145) {
+              ctx.beginPath();
+              ctx.moveTo(p.x, p.y);
+              ctx.lineTo(p2.x, p2.y);
+              ctx.strokeStyle = `rgba(0, 229, 255, ${(1 - dist / 145) * 0.22})`;
+              ctx.lineWidth = 1;
+              ctx.stroke();
+            }
+          }
+        }
+        requestAnimationFrame(animarFrame);
+      }
+
+      window.addEventListener('resize', redimensionar);
+      redimensionar();
+      animarFrame();
+    })();
+
+    // =========================================================================
+    // 2. DATOS INICIALES DE PUEBLA Y ANALÍTICA DIARIA (LUNES A DOMINGO)
+    // =========================================================================
+    const STORAGE_KEY = 'rutas_puebla_kv_30mb_v1';
+    const REDIS_MAX_BYTES = 30 * 1024 * 1024; // 30 MB exactos
+
+    const PARADAS_INICIALES = [
+      {
+        id: 'pue-001',
+        nombre: 'Parada Zócalo / Centro',
+        colonia: 'Centro',
+        municipio: 'Puebla',
+        latitud: 19.0431,
+        longitud: -98.1982,
+        rutas: ['Ruta 1', 'Ruta 15', 'Ruta 72', 'Azteca'],
+        activa: true,
+        dia_pico: 'Viernes',
+        afluencia_diaria: 8450,
+        creado_en: '2026-11-08T14:20:00Z'
+      },
+      {
+        id: 'pue-002',
+        nombre: 'Parada Ciudad Universitaria BUAP',
+        colonia: 'San Manuel',
+        municipio: 'Puebla',
+        latitud: 19.0028,
+        longitud: -98.2016,
+        rutas: ['RUTA Línea 3', 'Ruta 4', 'Ruta 61', 'Cree-Madero'],
+        activa: true,
+        dia_pico: 'Lunes',
+        afluencia_diaria: 11200,
+        creado_en: '2026-11-08T15:10:00Z'
+      },
+      {
+        id: 'pue-003',
+        nombre: 'Parada Terminal CAPU / Blvd. Norte',
+        colonia: 'Las Cuartillas',
+        municipio: 'Puebla',
+        latitud: 19.0756,
+        longitud: -98.2043,
+        rutas: ['RUTA Línea 1', 'RUTA Línea 3', 'Ruta 72', 'Periférico'],
+        activa: true,
+        dia_pico: 'Viernes',
+        afluencia_diaria: 12900,
+        creado_en: '2026-11-09T09:05:00Z'
+      },
+      {
+        id: 'pue-004',
+        nombre: 'Parada Angelópolis / Vía Atlixcáyotl',
+        colonia: 'Reserva Territorial Atlixcáyotl',
+        municipio: 'Puebla',
+        latitud: 19.0319,
+        longitud: -98.2334,
+        rutas: ['Periférico', 'Ruta 14A', 'Azteca', 'Alimentadora A6'],
+        activa: true,
+        dia_pico: 'Sábado',
+        afluencia_diaria: 9600,
+        creado_en: '2026-11-09T11:30:00Z'
+      },
+      {
+        id: 'pue-005',
+        nombre: 'Parada Paseo Bravo / Av. Juárez',
+        colonia: 'Centro',
+        municipio: 'Puebla',
+        latitud: 19.0462,
+        longitud: -98.2098,
+        rutas: ['RUTA Línea 2', 'Ruta 1', 'Ruta 10', 'Ruta 33'],
+        activa: true,
+        dia_pico: 'Miércoles',
+        afluencia_diaria: 7850,
+        creado_en: '2026-11-10T10:15:00Z'
+      },
+      {
+        id: 'pue-006',
+        nombre: 'Parada Barrio de Analco / Blvd. 5 de Mayo',
+        colonia: 'Analco',
+        municipio: 'Puebla',
+        latitud: 19.0398,
+        longitud: -98.1912,
+        rutas: ['RUTA Línea 3', 'Ruta 21', 'Ruta 44'],
+        activa: true,
+        dia_pico: 'Domingo',
+        afluencia_diaria: 5400,
+        creado_en: '2026-11-10T16:40:00Z'
+      },
+      {
+        id: 'pue-007',
+        nombre: 'Parada Plaza Dorada / Blvd. 5 de Mayo',
+        colonia: 'Anzures',
+        municipio: 'Puebla',
+        latitud: 19.0294,
+        longitud: -98.1979,
+        rutas: ['RUTA Línea 3', 'Ruta 4', 'Ruta 50', 'Cree-Madero'],
+        activa: true,
+        dia_pico: 'Jueves',
+        afluencia_diaria: 6900,
+        creado_en: '2026-11-11T08:50:00Z'
+      },
+      {
+        id: 'pue-008',
+        nombre: 'Parada Zona Histórica Los Fuertes',
+        colonia: 'Los Fuertes',
+        municipio: 'Puebla',
+        latitud: 19.0574,
+        longitud: -98.1815,
+        rutas: ['Ruta 61', 'Ruta 72', 'Ruta 2A'],
+        activa: true,
+        dia_pico: 'Domingo',
+        afluencia_diaria: 4850,
+        creado_en: '2026-11-11T13:12:00Z'
+      },
+      {
+        id: 'pue-009',
+        nombre: 'Parada Hospital La Margarita / Sur',
+        colonia: 'La Margarita',
+        municipio: 'Puebla',
+        latitud: 19.0079,
+        longitud: -98.1742,
+        rutas: ['Ruta 72', 'Ruta 44', 'Ruta 18', 'Periférico'],
+        activa: true,
+        dia_pico: 'Martes',
+        afluencia_diaria: 7300,
+        creado_en: '2026-11-12T11:00:00Z'
+      },
+      {
+        id: 'pue-010',
+        nombre: 'Parada Triángulo Las Ánimas',
+        colonia: 'Las Ánimas',
+        municipio: 'Puebla',
+        latitud: 19.0381,
+        longitud: -98.2256,
+        rutas: ['Ruta 29', 'Ruta 33', 'Ruta 14A'],
+        activa: false,
+        dia_pico: 'Jueves',
+        afluencia_diaria: 4200,
+        creado_en: '2026-11-13T12:15:00Z'
+      }
+    ];
+
+    const ANALITICA_DIARIA = {
+      Todos: {
+        etiqueta: 'Toda la Semana',
+        totalMovimientos: '198,400 mov.',
+        resumen: 'Consolidado semanal de paradas, ascensos y lugares con mayor concentración de unidades en Puebla.',
+        lugares: [
+          { lugar: 'CAPU / Blvd. Norte', zona: 'Las Cuartillas', paradas: 18, ascensos: 38400, horaPico: '07:30 - 09:30', rutas: ['RUTA L1', 'RUTA L3', 'Ruta 72'], ocupacion: 96 },
+          { lugar: 'Ciudad Universitaria BUAP', zona: 'San Manuel', paradas: 15, ascensos: 34900, horaPico: '13:00 - 15:00', rutas: ['RUTA L3', 'Ruta 4', 'Ruta 61'], ocupacion: 92 },
+          { lugar: 'Zócalo / Centro', zona: 'Centro', paradas: 22, ascensos: 31200, horaPico: '18:00 - 20:00', rutas: ['Ruta 1', 'Ruta 15', 'RUTA L2'], ocupacion: 89 },
+          { lugar: 'Angelópolis / Vía Atlixcáyotl', zona: 'Atlixcáyotl', paradas: 12, ascensos: 26800, horaPico: '17:30 - 19:30', rutas: ['Periférico', 'Azteca', 'Ruta 14A'], ocupacion: 84 }
+        ]
+      },
+      Lunes: {
+        etiqueta: 'Lunes',
+        totalMovimientos: '32,450 mov.',
+        resumen: 'Inicio de semana laboral y escolar con picos en Ciudad Universitaria BUAP, CAPU y corredores troncales.',
+        lugares: [
+          { lugar: 'Ciudad Universitaria BUAP', zona: 'San Manuel', paradas: 15, ascensos: 9420, horaPico: '06:45 - 08:30', rutas: ['RUTA L3', 'Ruta 4', 'Cree-Madero'], ocupacion: 98 },
+          { lugar: 'CAPU / Blvd. Norte', zona: 'Las Cuartillas', paradas: 18, ascensos: 8750, horaPico: '07:00 - 09:00', rutas: ['RUTA L1', 'Ruta 72', 'Periférico'], ocupacion: 94 },
+          { lugar: 'Zócalo / Centro', zona: 'Centro', paradas: 22, ascensos: 6800, horaPico: '08:00 - 09:30', rutas: ['Ruta 1', 'Ruta 15', 'RUTA L2'], ocupacion: 86 },
+          { lugar: 'Angelópolis / Atlixcáyotl', zona: 'Atlixcáyotl', paradas: 12, ascensos: 5480, horaPico: '07:30 - 09:00', rutas: ['Periférico', 'Ruta 14A'], ocupacion: 81 }
+        ]
+      },
+      Martes: {
+        etiqueta: 'Martes',
+        totalMovimientos: '29,800 mov.',
+        resumen: 'Alta afluencia hacia La Margarita, centros hospitalarios, CU BUAP y el corredor del Centro.',
+        lugares: [
+          { lugar: 'Hospital La Margarita', zona: 'La Margarita', paradas: 11, ascensos: 7940, horaPico: '07:30 - 09:30', rutas: ['Ruta 72', 'Ruta 44', 'Periférico'], ocupacion: 91 },
+          { lugar: 'Ciudad Universitaria BUAP', zona: 'San Manuel', paradas: 15, ascensos: 7620, horaPico: '13:30 - 15:00', rutas: ['RUTA L3', 'Ruta 61'], ocupacion: 87 },
+          { lugar: 'CAPU / Blvd. Norte', zona: 'Las Cuartillas', paradas: 18, ascensos: 7100, horaPico: '08:00 - 09:30', rutas: ['RUTA L1', 'RUTA L3'], ocupacion: 85 },
+          { lugar: 'Zócalo / Centro', zona: 'Centro', paradas: 22, ascensos: 6900, horaPico: '17:30 - 19:30', rutas: ['Ruta 1', 'Ruta 15'], ocupacion: 83 }
+        ]
+      },
+      Miércoles: {
+        etiqueta: 'Miércoles',
+        totalMovimientos: '28,950 mov.',
+        resumen: 'Movimiento constante en Paseo Bravo, Av. Juárez y Zócalo con alta rotación de unidades.',
+        lugares: [
+          { lugar: 'Paseo Bravo / Av. Juárez', zona: 'Centro', paradas: 14, ascensos: 7850, horaPico: '13:30 - 15:30', rutas: ['RUTA L2', 'Ruta 10', 'Ruta 33'], ocupacion: 90 },
+          { lugar: 'Zócalo / Centro', zona: 'Centro', paradas: 22, ascensos: 7420, horaPico: '17:30 - 19:30', rutas: ['Ruta 1', 'Ruta 15', 'Azteca'], ocupacion: 88 },
+          { lugar: 'Plaza Dorada / Anzures', zona: 'Anzures', paradas: 10, ascensos: 6310, horaPico: '14:00 - 16:00', rutas: ['RUTA L3', 'Ruta 4', 'Ruta 50'], ocupacion: 83 },
+          { lugar: 'Ciudad Universitaria BUAP', zona: 'San Manuel', paradas: 15, ascensos: 5980, horaPico: '18:00 - 19:30', rutas: ['RUTA L3', 'Cree-Madero'], ocupacion: 80 }
+        ]
+      },
+      Jueves: {
+        etiqueta: 'Jueves',
+        totalMovimientos: '30,620 mov.',
+        resumen: 'Repunte vespertino en Plaza Dorada, Blvd. 5 de Mayo, Las Ánimas y corredores de Angelópolis.',
+        lugares: [
+          { lugar: 'Plaza Dorada / Blvd. 5 de Mayo', zona: 'Anzures', paradas: 10, ascensos: 8120, horaPico: '17:00 - 19:30', rutas: ['RUTA L3', 'Ruta 4', 'Ruta 50'], ocupacion: 93 },
+          { lugar: 'Triángulo Las Ánimas', zona: 'Las Ánimas', paradas: 9, ascensos: 7240, horaPico: '18:00 - 20:00', rutas: ['Ruta 29', 'Ruta 33', 'Ruta 14A'], ocupacion: 87 },
+          { lugar: 'Angelópolis / Vía Atlixcáyotl', zona: 'Atlixcáyotl', paradas: 12, ascensos: 6890, horaPico: '18:30 - 20:30', rutas: ['Periférico', 'Azteca'], ocupacion: 85 },
+          { lugar: 'Zócalo / Centro', zona: 'Centro', paradas: 22, ascensos: 6150, horaPico: '13:00 - 15:00', rutas: ['Ruta 1', 'Ruta 72'], ocupacion: 81 }
+        ]
+      },
+      Viernes: {
+        etiqueta: 'Viernes',
+        totalMovimientos: '35,180 mov.',
+        resumen: 'Día de mayor flujo semanal: CAPU y Centro concentran la mayor cantidad de paradas y traslados.',
+        lugares: [
+          { lugar: 'CAPU / Blvd. Norte', zona: 'Las Cuartillas', paradas: 18, ascensos: 11450, horaPico: '16:30 - 20:00', rutas: ['RUTA L1', 'RUTA L3', 'Ruta 72'], ocupacion: 99 },
+          { lugar: 'Zócalo / Centro', zona: 'Centro', paradas: 22, ascensos: 9680, horaPico: '18:00 - 21:00', rutas: ['Ruta 1', 'Ruta 15', 'Azteca'], ocupacion: 95 },
+          { lugar: 'Angelópolis / Vía Atlixcáyotl', zona: 'Atlixcáyotl', paradas: 12, ascensos: 7540, horaPico: '19:00 - 21:30', rutas: ['Periférico', 'Alimentadora A6'], ocupacion: 90 },
+          { lugar: 'Ciudad Universitaria BUAP', zona: 'San Manuel', paradas: 15, ascensos: 6510, horaPico: '13:00 - 15:30', rutas: ['RUTA L3', 'Ruta 61'], ocupacion: 86 }
+        ]
+      },
+      Sábado: {
+        etiqueta: 'Sábado',
+        totalMovimientos: '23,900 mov.',
+        resumen: 'Predominio de viajes comerciales y recreativos en Angelópolis, Centro Histórico y Paseo Bravo.',
+        lugares: [
+          { lugar: 'Angelópolis / Vía Atlixcáyotl', zona: 'Atlixcáyotl', paradas: 12, ascensos: 8640, horaPico: '14:00 - 18:30', rutas: ['Periférico', 'Azteca', 'Ruta 14A'], ocupacion: 94 },
+          { lugar: 'Zócalo / Centro', zona: 'Centro', paradas: 22, ascensos: 7190, horaPico: '12:00 - 16:00', rutas: ['Ruta 1', 'Ruta 15', 'Ruta 72'], ocupacion: 88 },
+          { lugar: 'Paseo Bravo / Av. Juárez', zona: 'Centro', paradas: 14, ascensos: 4620, horaPico: '15:00 - 18:00', rutas: ['RUTA L2', 'Ruta 10'], ocupacion: 76 },
+          { lugar: 'CAPU / Blvd. Norte', zona: 'Las Cuartillas', paradas: 18, ascensos: 3450, horaPico: '10:00 - 13:00', rutas: ['RUTA L1', 'Ruta 72'], ocupacion: 71 }
+        ]
+      },
+      Domingo: {
+        etiqueta: 'Domingo',
+        totalMovimientos: '17,500 mov.',
+        resumen: 'Mayor actividad recreativa y familiar en Los Fuertes, Barrio de Analco y Centro Histórico.',
+        lugares: [
+          { lugar: 'Zona Histórica Los Fuertes', zona: 'Los Fuertes', paradas: 7, ascensos: 5890, horaPico: '11:30 - 16:00', rutas: ['Ruta 61', 'Ruta 72', 'Ruta 2A'], ocupacion: 89 },
+          { lugar: 'Barrio de Analco / Blvd. 5 de Mayo', zona: 'Analco', paradas: 8, ascensos: 5120, horaPico: '10:30 - 15:00', rutas: ['RUTA L3', 'Ruta 21', 'Ruta 44'], ocupacion: 85 },
+          { lugar: 'Zócalo / Centro', zona: 'Centro', paradas: 22, ascensos: 4240, horaPico: '13:00 - 17:30', rutas: ['Ruta 1', 'Ruta 15'], ocupacion: 78 },
+          { lugar: 'Angelópolis / Vía Atlixcáyotl', zona: 'Atlixcáyotl', paradas: 12, ascensos: 2250, horaPico: '16:00 - 19:00', rutas: ['Periférico', 'Azteca'], ocupacion: 68 }
+        ]
+      }
+    };
+
+    // Estado global
+    let paradas = [];
+    let paradaSeleccionadaId = 'pue-001';
+    let diaSeleccionado = 'Todos';
+    let dailyChart = null;
+    let coloniasChart = null;
+    let idPendienteEliminar = null;
+    let toastTimer = null;
+
+    // Estado del Mapa Vectorial Georreferenciado de Puebla
+    const GEO_BOUNDS = {
+      minLat: 18.975,
+      maxLat: 19.105,
+      minLng: -98.270,
+      maxLng: -98.085,
+      width: 1000,
+      height: 620
+    };
+
+    const mapState = {
+      scale: 1,
+      tx: 0,
+      ty: 0,
+      isDragging: false,
+      dragMoved: false,
+      startX: 0,
+      startY: 0,
+      temaClaro: false,
+      mostrarCorredores: true,
+      mostrarCobertura: true,
+      mostrarEtiquetas: true,
+      pinCaptura: null
+    };
+
+    // =========================================================================
+    // 3. PERSISTENCIA CLAVE-VALOR JSON Y MÉTRICAS DE 30 MB
+    // =========================================================================
+    function cargarDatos() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            paradas = parsed;
+            return;
+          }
+        }
+      } catch (err) {
+        console.error('Error leyendo almacenamiento local:', err);
+      }
+      paradas = JSON.parse(JSON.stringify(PARADAS_INICIALES));
+      guardarDatos();
+    }
+
+    function guardarDatos() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(paradas));
+      } catch (err) {
+        mostrarToast('Error al guardar', 'No se pudo escribir el conjunto de datos.', 'error');
+      }
+    }
+
+    function restaurarCatalogoPuebla() {
+      paradas = JSON.parse(JSON.stringify(PARADAS_INICIALES));
+      paradaSeleccionadaId = paradas[0]?.id || '';
+      guardarDatos();
+      limpiarFormulario();
+      refrescarTodo();
+      mostrarToast('Catálogo restaurado', 'Se cargaron las 10 paradas base de Puebla en formato clave-valor JSON.', 'success');
+    }
+
+    function calcularBytesOcupados() {
+      return paradas.reduce((acc, item) => {
+        const key = `parada:${item.id}`;
+        const val = JSON.stringify(item);
+        return acc + new Blob([key + val]).size;
+      }, 0);
+    }
+
+    function formatearBytes(bytes) {
+      if (bytes < 1024) return `${bytes} B`;
+      if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(2)} KB`;
+      return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+    }
+
+    function actualizarMetricasMemoria() {
+      const bytesUsados = calcularBytesOcupados();
+      const pct = Math.min(Math.max((bytesUsados / REDIS_MAX_BYTES) * 100, 1.5), 100);
+      document.getElementById('redis-memoria-texto').textContent = `${formatearBytes(bytesUsados)} / 30 MB`;
+      document.getElementById('redis-memoria-barra').style.width = `${pct.toFixed(2)}%`;
+      document.getElementById('redis-claves-texto').textContent = `${paradas.length} claves parada:*`;
+    }
+
+    function copiarCadenaRedis() {
+      const cadena = 'redis://default:TU_PASSWORD@TU_HOST:PUERTO';
+      const aux = document.createElement('textarea');
+      aux.value = cadena;
+      document.body.appendChild(aux);
+      aux.select();
+      document.execCommand('copy');
+      document.body.removeChild(aux);
+      mostrarToast('Cadena copiada', 'redis://default:TU_PASSWORD@TU_HOST:PUERTO (sin TLS)', 'info');
+    }
+
+    // =========================================================================
+    // 4. KPIS Y VISOR CLAVE-VALOR JSON
+    // =========================================================================
+    function actualizarKPIs() {
+      const total = paradas.length;
+      const activas = paradas.filter(p => p.activa).length;
+      const inactivas = total - activas;
+
+      const rutasUnicas = new Set();
+      paradas.forEach(p => p.rutas.forEach(r => rutasUnicas.add(r.trim())));
+
+      document.getElementById('kpi-total-paradas').textContent = total;
+      document.getElementById('kpi-activas').textContent = activas;
+      document.getElementById('kpi-inactivas').textContent = inactivas;
+      document.getElementById('kpi-rutas-unicas').textContent = rutasUnicas.size;
+
+      const pctOperativa = total > 0 ? Math.round((activas / total) * 100) : 0;
+      document.getElementById('kpi-operatividad-bar').style.width = `${pctOperativa}%`;
+
+      if (total > 0) {
+        const top = [...paradas].sort((a, b) => (b.afluencia_diaria || 5000) - (a.afluencia_diaria || 5000))[0];
+        document.getElementById('kpi-zona-top').textContent = top.nombre.replace(/^Parada\s+/i, '');
+        document.getElementById('kpi-zona-top-sub').textContent = `${(top.afluencia_diaria || 6500).toLocaleString('es-MX')} ascensos/día • ${top.colonia}`;
+      } else {
+        document.getElementById('kpi-zona-top').textContent = 'Sin registros';
+        document.getElementById('kpi-zona-top-sub').textContent = '0 ascensos/día';
+      }
+    }
+
+    function actualizarVisorClaveValor() {
+      const claveEl = document.getElementById('visor-kv-clave');
+      const tamanoEl = document.getElementById('visor-kv-tamano');
+      const jsonEl = document.getElementById('visor-kv-json');
+
+      if (paradas.length === 0) {
+        claveEl.textContent = 'parada:vacio';
+        tamanoEl.textContent = '0 B';
+        jsonEl.textContent = '{}';
+        return;
+      }
+
+      const encontrada = paradas.find(p => p.id === paradaSeleccionadaId) || paradas[0];
+      paradaSeleccionadaId = encontrada.id;
+      const clave = `parada:${encontrada.id}`;
+      const textoJson = JSON.stringify(encontrada, null, 2);
+      const tamano = new Blob([clave + textoJson]).size;
+
+      claveEl.textContent = clave;
+      tamanoEl.textContent = `${tamano} B`;
+      jsonEl.textContent = textoJson;
+    }
+
+    // =========================================================================
+    // 5. GRÁFICAS DIARIAS Y PANEL DE LUGARES CON MÁS PARADAS
+    // =========================================================================
+    function iniciarSelectoresDia() {
+      const dias = ['Todos', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
+      const cont = document.getElementById('day-selector-pills');
+      cont.innerHTML = '';
+
+      dias.forEach(dia => {
+        const activo = dia === diaSeleccionado;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = dia === 'Todos' ? 'Todos los días' : dia;
+        btn.className = activo
+          ? 'px-3 py-1.5 rounded-xl text-xs font-bold bg-gradient-to-r from-sky-400 to-cyan-300 text-navy-950 shadow-md shadow-cyan-400/25 transition cursor-pointer'
+          : 'px-3 py-1.5 rounded-xl text-xs font-semibold bg-navy-950/75 hover:bg-sky-500/20 text-sky-200 border border-sky-400/20 transition cursor-pointer';
+        btn.onclick = () => seleccionarDia(dia);
+        cont.appendChild(btn);
+      });
+    }
+
+    function seleccionarDia(dia) {
+      diaSeleccionado = dia;
+      iniciarSelectoresDia();
+      renderizarLugaresDia(dia);
+      if (dailyChart) dailyChart.update();
+    }
+
+    function renderizarLugaresDia(dia) {
+      const info = ANALITICA_DIARIA[dia] || ANALITICA_DIARIA.Todos;
+      document.getElementById('detalle-dia-titulo').textContent = `Lugares con Más Paradas — ${info.etiqueta}`;
+      document.getElementById('detalle-dia-badge').textContent = info.totalMovimientos;
+      document.getElementById('detalle-dia-resumen').textContent = info.resumen;
+
+      const cont = document.getElementById('ranking-lugares-dia');
+      cont.innerHTML = '';
+
+      info.lugares.forEach((item, index) => {
+        const rutasBadges = item.rutas
+          .map(r => `<span class="px-1.5 py-0.5 rounded bg-sky-500/15 border border-sky-400/25 text-[10px] text-cyan-300 font-medium">${r}</span>`)
+          .join(' ');
+
+        const row = document.createElement('div');
+        row.className = 'p-3 rounded-xl bg-navy-950/85 border border-sky-400/20 hover:border-cyan-400/45 transition animate-card-in';
+        row.style.animationDelay = `${index * 55}ms`;
+        row.innerHTML = `
+          <div class="flex items-start justify-between gap-2">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="w-6 h-6 shrink-0 rounded-lg bg-gradient-to-br from-sky-400 to-blue-700 text-navy-950 font-extrabold text-xs flex items-center justify-center">
+                #${index + 1}
+              </span>
+              <div class="min-w-0">
+                <h4 class="text-xs sm:text-sm font-bold text-white truncate">${item.lugar}</h4>
+                <p class="text-[11px] text-sky-300/80">${item.zona} • <strong class="text-cyan-300">${item.paradas} paradas</strong></p>
+              </div>
+            </div>
+            <div class="text-right shrink-0">
+              <span class="text-xs font-mono font-bold text-white">${item.ascensos.toLocaleString('es-MX')}</span>
+              <span class="block text-[10px] text-sky-300/75">ascensos</span>
+            </div>
+          </div>
+          <div class="mt-2 flex items-center justify-between gap-2 flex-wrap">
+            <div class="flex flex-wrap gap-1">${rutasBadges}</div>
+            <span class="text-[10px] font-mono text-sky-200 bg-navy-900 px-2 py-0.5 rounded border border-sky-400/20">
+              <i class="fa-regular fa-clock text-cyan-300 mr-1"></i>${item.horaPico}
+            </span>
+          </div>
+          <div class="mt-2 flex items-center gap-2">
+            <div class="flex-1 h-1.5 bg-navy-900 rounded-full overflow-hidden">
+              <div class="h-full bg-gradient-to-r from-sky-400 to-cyan-300 rounded-full" style="width: ${item.ocupacion}%"></div>
+            </div>
+            <span class="text-[10px] font-mono text-cyan-300 font-bold">${item.ocupacion}%</span>
+          </div>
+        `;
+        cont.appendChild(row);
+      });
+    }
+
+    function iniciarGraficas() {
+      const diasLabels = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
+      const ctxDaily = document.getElementById('dailyStopsChart').getContext('2d');
+
+      dailyChart = new Chart(ctxDaily, {
+        type: 'bar',
+        data: {
+          labels: diasLabels,
+          datasets: [
+            {
+              label: 'CAPU / Blvd. Norte',
+              data: [8750, 7100, 6400, 6800, 11450, 4900, 3100],
+              backgroundColor: 'rgba(0, 229, 255, 0.85)',
+              borderRadius: 6
+            },
+            {
+              label: 'CU BUAP / San Manuel',
+              data: [9420, 7620, 6980, 6500, 6510, 2100, 1200],
+              backgroundColor: 'rgba(56, 189, 248, 0.85)',
+              borderRadius: 6
+            },
+            {
+              label: 'Zócalo / Centro',
+              data: [6800, 6900, 7850, 7400, 9680, 7190, 5120],
+              backgroundColor: 'rgba(25, 118, 210, 0.9)',
+              borderRadius: 6
+            },
+            {
+              label: 'Angelópolis / Atlixcáyotl',
+              data: [5480, 5180, 5720, 6890, 7540, 8640, 4250],
+              backgroundColor: 'rgba(13, 71, 161, 0.95)',
+              borderRadius: 6
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          onClick: (_event, elements) => {
+            if (elements && elements.length > 0) {
+              const dia = diasLabels[elements[0].index];
+              seleccionarDia(dia);
+            }
+          },
+          plugins: {
+            legend: {
+              position: 'top',
+              labels: {
+                color: '#BAE6FD',
+                font: { family: 'Inter', size: 11, weight: '600' },
+                boxWidth: 12,
+                usePointStyle: true
+              }
+            },
+            tooltip: {
+              backgroundColor: 'rgba(3, 11, 24, 0.95)',
+              titleColor: '#00E5FF',
+              bodyColor: '#F0F8FF',
+              borderColor: 'rgba(56, 189, 248, 0.45)',
+              borderWidth: 1,
+              callbacks: {
+                afterBody: (items) => {
+                  const dia = items[0].label;
+                  const topLugar = ANALITICA_DIARIA[dia]?.lugares[0]?.lugar || '';
+                  return `\nMayor concentración: ${topLugar}\n(Clic para ver detalle del día)`;
+                }
+              }
+            }
+          },
+          scales: {
+            x: {
+              stacked: true,
+              grid: { color: 'rgba(56, 189, 248, 0.08)' },
+              ticks: { color: '#E0F2FE', font: { size: 11, weight: '600' } }
+            },
+            y: {
+              stacked: true,
+              grid: { color: 'rgba(56, 189, 248, 0.1)' },
+              ticks: {
+                color: '#93C5FD',
+                font: { family: 'JetBrains Mono', size: 10 },
+                callback: (v) => `${(v / 1000).toFixed(0)}k`
+              }
+            }
+          }
+        }
+      });
+
+      const ctxCol = document.getElementById('coloniasChart').getContext('2d');
+      coloniasChart = new Chart(ctxCol, {
+        type: 'bar',
+        data: {
+          labels: [],
+          datasets: [{
+            label: 'Paradas',
+            data: [],
+            backgroundColor: [
+              'rgba(0, 229, 255, 0.85)',
+              'rgba(56, 189, 248, 0.85)',
+              'rgba(25, 118, 210, 0.85)',
+              'rgba(13, 71, 161, 0.9)',
+              'rgba(2, 132, 199, 0.85)'
+            ],
+            borderRadius: 6
+          }]
+        },
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: 'rgba(3, 11, 24, 0.95)',
+              borderColor: 'rgba(56, 189, 248, 0.4)',
+              borderWidth: 1
+            }
+          },
+          scales: {
+            x: {
+              grid: { color: 'rgba(56, 189, 248, 0.08)' },
+              ticks: { color: '#93C5FD', stepSize: 1, font: { size: 10 } }
+            },
+            y: {
+              grid: { display: false },
+              ticks: { color: '#E0F2FE', font: { size: 10, weight: '600' } }
+            }
+          }
+        }
+      });
+
+      actualizarGraficaColonias();
+    }
+
+    function actualizarGraficaColonias() {
+      if (!coloniasChart) return;
+      const conteo = {};
+      paradas.forEach(p => {
+        conteo[p.colonia] = (conteo[p.colonia] || 0) + 1;
+      });
+      const top5 = Object.entries(conteo).sort((a, b) => b[1] - a[1]).slice(0, 5);
+      coloniasChart.data.labels = top5.map(e => e[0]);
+      coloniasChart.data.datasets[0].data = top5.map(e => e[1]);
+      coloniasChart.update();
+    }
+
+    // =========================================================================
+    // 6. MAPA VECTORIAL GEORREFERENCIADO DE PUEBLA (SVG)
+    // =========================================================================
+    function geoToSvg(lat, lng) {
+      const x = ((lng - GEO_BOUNDS.minLng) / (GEO_BOUNDS.maxLng - GEO_BOUNDS.minLng)) * GEO_BOUNDS.width;
+      const y = ((GEO_BOUNDS.maxLat - lat) / (GEO_BOUNDS.maxLat - GEO_BOUNDS.minLat)) * GEO_BOUNDS.height;
+      return { x, y };
+    }
+
+    function svgToGeo(x, y) {
+      const lng = GEO_BOUNDS.minLng + (x / GEO_BOUNDS.width) * (GEO_BOUNDS.maxLng - GEO_BOUNDS.minLng);
+      const lat = GEO_BOUNDS.maxLat - (y / GEO_BOUNDS.height) * (GEO_BOUNDS.maxLat - GEO_BOUNDS.minLat);
+      return { lat, lng };
+    }
+
+    function aplicarTransformMapa() {
+      const g = document.getElementById('map-viewport-group');
+      if (g) {
+        g.setAttribute('transform', `translate(${mapState.tx}, ${mapState.ty}) scale(${mapState.scale})`);
+      }
+    }
+
+    function coordsEventoSvg(evento) {
+      const svg = document.getElementById('puebla-vector-map');
+      const rect = svg.getBoundingClientRect();
+      const sliceScale = Math.max(rect.width / GEO_BOUNDS.width, rect.height / GEO_BOUNDS.height);
+      const offsetX = (rect.width - GEO_BOUNDS.width * sliceScale) / 2;
+      const offsetY = (rect.height - GEO_BOUNDS.height * sliceScale) / 2;
+
+      const viewBoxX = (evento.clientX - rect.left - offsetX) / sliceScale;
+      const viewBoxY = (evento.clientY - rect.top - offsetY) / sliceScale;
+
+      const mapX = (viewBoxX - mapState.tx) / mapState.scale;
+      const mapY = (viewBoxY - mapState.ty) / mapState.scale;
+      return { mapX, mapY, viewBoxX, viewBoxY };
+    }
+
+    function iniciarMapaVectorial() {
+      const svg = document.getElementById('puebla-vector-map');
+
+      svg.addEventListener('pointermove', (e) => {
+        const { mapX, mapY, viewBoxX, viewBoxY } = coordsEventoSvg(e);
+        const geo = svgToGeo(mapX, mapY);
+
+        document.getElementById('map-coords-overlay').textContent =
+          `Lat: ${geo.lat.toFixed(4)}, Lng: ${geo.lng.toFixed(4)} • Zoom ${(mapState.scale * 100).toFixed(0)}% (Clic para fijar coordenadas)`;
+
+        if (mapState.isDragging) {
+          const dx = viewBoxX - mapState.startX;
+          const dy = viewBoxY - mapState.startY;
+          if (Math.abs(dx) > 3 || Math.abs(dy) > 3) {
+            mapState.dragMoved = true;
+          }
+          mapState.tx += dx;
+          mapState.ty += dy;
+          mapState.startX = viewBoxX;
+          mapState.startY = viewBoxY;
+          aplicarTransformMapa();
+        }
+      });
+
+      svg.addEventListener('pointerdown', (e) => {
+        if (e.target.closest('.parada-marker-node')) return;
+        const { viewBoxX, viewBoxY } = coordsEventoSvg(e);
+        mapState.isDragging = true;
+        mapState.dragMoved = false;
+        mapState.startX = viewBoxX;
+        mapState.startY = viewBoxY;
+      });
+
+      window.addEventListener('pointerup', () => {
+        mapState.isDragging = false;
+      });
+
+      svg.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        const factor = e.deltaY < 0 ? 1.18 : 0.85;
+        const { viewBoxX, viewBoxY } = coordsEventoSvg(e);
+        zoomEnPunto(factor, viewBoxX, viewBoxY);
+      }, { passive: false });
+
+      svg.addEventListener('click', (e) => {
+        if (mapState.dragMoved) return;
+        if (e.target.closest('.parada-marker-node')) return;
+
+        const { mapX, mapY } = coordsEventoSvg(e);
+        const geo = svgToGeo(mapX, mapY);
+        const lat = geo.lat.toFixed(5);
+        const lng = geo.lng.toFixed(5);
+
+        document.getElementById('latitud').value = lat;
+        document.getElementById('longitud').value = lng;
+
+        mapState.pinCaptura = { x: mapX, y: mapY, lat, lng };
+        dibujarPinCaptura();
+        cerrarPopoverMapa();
+        mostrarToast('Coordenadas fijadas', `Latitud ${lat}, Longitud ${lng} enviadas al formulario.`, 'info');
+      });
+
+      renderizarCorredores();
+      renderizarMarcadoresMapa();
+    }
+
+    function zoomEnPunto(factor, pivotX = 500, pivotY = 310) {
+      const nuevaEscala = Math.min(Math.max(mapState.scale * factor, 0.85), 4.5);
+      const ratio = nuevaEscala / mapState.scale;
+      mapState.tx = pivotX - (pivotX - mapState.tx) * ratio;
+      mapState.ty = pivotY - (pivotY - mapState.ty) * ratio;
+      mapState.scale = nuevaEscala;
+      aplicarTransformMapa();
+    }
+
+    function zoomMapa(factor) {
+      zoomEnPunto(factor, 500, 310);
+    }
+
+    function enfocarZonaMapa(zona) {
+      const zonas = {
+        todo: { lat: 19.0414, lng: -98.185, scale: 1.05 },
+        centro: { lat: 19.0445, lng: -98.202, scale: 2.35 },
+        capu: { lat: 19.0756, lng: -98.2043, scale: 2.3 },
+        buap: { lat: 19.0028, lng: -98.2016, scale: 2.3 },
+        angelopolis: { lat: 19.0335, lng: -98.230, scale: 2.25 },
+        fuertes: { lat: 19.0510, lng: -98.186, scale: 2.2 }
+      };
+      const target = zonas[zona] || zonas.todo;
+      const pt = geoToSvg(target.lat, target.lng);
+      mapState.scale = target.scale;
+      mapState.tx = 500 - pt.x * target.scale;
+      mapState.ty = 310 - pt.y * target.scale;
+      aplicarTransformMapa();
+    }
+
+    function alternarTemaMapa() {
+      mapState.temaClaro = !mapState.temaClaro;
+      const bg = document.getElementById('map-bg-rect');
+      const urbe = document.getElementById('poly-urbe');
+      const txt = document.getElementById('texto-tema-mapa');
+      const ico = document.getElementById('icon-tema-mapa');
+
+      if (mapState.temaClaro) {
+        bg.setAttribute('fill', '#E0F2FE');
+        urbe.setAttribute('fill', '#BAE6FD');
+        urbe.setAttribute('fill-opacity', '0.78');
+        txt.textContent = 'Azul Nocturno';
+        ico.className = 'fa-solid fa-moon';
+      } else {
+        bg.setAttribute('fill', '#051329');
+        urbe.setAttribute('fill', '#0A2246');
+        urbe.setAttribute('fill-opacity', '0.62');
+        txt.textContent = 'Día Claro';
+        ico.className = 'fa-solid fa-sun';
+      }
+      renderizarMarcadoresMapa();
+    }
+
+    function alternarCapaCorredores() {
+      mapState.mostrarCorredores = !mapState.mostrarCorredores;
+      document.getElementById('capa-corredores-transporte').style.display = mapState.mostrarCorredores ? 'inline' : 'none';
+      document.getElementById('btn-toggle-corredores').classList.toggle('opacity-50', !mapState.mostrarCorredores);
+    }
+
+    function alternarCapaCobertura() {
+      mapState.mostrarCobertura = !mapState.mostrarCobertura;
+      document.getElementById('capa-cobertura-paradas').style.display = mapState.mostrarCobertura ? 'inline' : 'none';
+      document.getElementById('btn-toggle-cobertura').classList.toggle('opacity-50', !mapState.mostrarCobertura);
+    }
+
+    function alternarCapaEtiquetas() {
+      mapState.mostrarEtiquetas = !mapState.mostrarEtiquetas;
+      renderizarMarcadoresMapa();
+      document.getElementById('btn-toggle-etiquetas').classList.toggle('opacity-50', !mapState.mostrarEtiquetas);
+    }
+
+    function renderizarCorredores() {
+      const capa = document.getElementById('capa-corredores-transporte');
+      if (!capa) return;
+
+      const ejeNorteSur = [
+        [19.0756, -98.2043],
+        [19.0462, -98.2098],
+        [19.0431, -98.1982],
+        [19.0294, -98.1979],
+        [19.0028, -98.2016]
+      ].map(([lat, lng]) => {
+        const p = geoToSvg(lat, lng);
+        return `${p.x.toFixed(1)},${p.y.toFixed(1)}`;
+      }).join(' ');
+
+      const ejeOrientePoniente = [
+        [19.0319, -98.2334],
+        [19.0381, -98.2256],
+        [19.0398, -98.1912],
+        [19.0574, -98.1815],
+        [19.0079, -98.1742]
+      ].map(([lat, lng]) => {
+        const p = geoToSvg(lat, lng);
+        return `${p.x.toFixed(1)},${p.y.toFixed(1)}`;
+      }).join(' ');
+
+      capa.innerHTML = `
+        <polyline points="${ejeNorteSur}" stroke="#00E5FF" stroke-opacity="0.35" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" />
+        <polyline points="${ejeNorteSur}" class="corridor-flow" stroke="#00E5FF" stroke-opacity="0.9" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+        <polyline points="${ejeOrientePoniente}" stroke="#38BDF8" stroke-opacity="0.3" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" />
+        <polyline points="${ejeOrientePoniente}" class="corridor-flow" stroke="#7DD3FC" stroke-opacity="0.85" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+      `;
+    }
+
+    function dibujarPinCaptura() {
+      const capa = document.getElementById('capa-pin-captura');
+      if (!capa) return;
+      if (!mapState.pinCaptura) {
+        capa.innerHTML = '';
+        return;
+      }
+      const { x, y, lat, lng } = mapState.pinCaptura;
+      capa.innerHTML = `
+        <g transform="translate(${x}, ${y})">
+          <circle r="14" fill="#F59E0B" fill-opacity="0.28" stroke="#FBBF24" stroke-width="1.5" />
+          <circle r="4.5" fill="#FBBF24" stroke="#FFFFFF" stroke-width="1.5" />
+          <rect x="10" y="-22" width="128" height="22" rx="6" fill="#030B18" stroke="#FBBF24" stroke-width="1" />
+          <text x="16" y="-8" fill="#FDE68A" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="600">${lat}, ${lng}</text>
+        </g>
+      `;
+    }
+
+    function renderizarMarcadoresMapa() {
+      const capaMarcadores = document.getElementById('capa-marcadores-paradas');
+      const capaCobertura = document.getElementById('capa-cobertura-paradas');
+      if (!capaMarcadores || !capaCobertura) return;
+
+      capaMarcadores.innerHTML = '';
+      capaCobertura.innerHTML = '';
+
+      paradas.forEach(parada => {
+        const pt = geoToSvg(parada.latitud, parada.longitud);
+
+        if (parada.activa) {
+          const cov = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+          cov.setAttribute('cx', pt.x.toFixed(1));
+          cov.setAttribute('cy', pt.y.toFixed(1));
+          cov.setAttribute('r', '26');
+          cov.setAttribute('fill', '#00E5FF');
+          cov.setAttribute('fill-opacity', mapState.temaClaro ? '0.14' : '0.09');
+          cov.setAttribute('stroke', '#38BDF8');
+          cov.setAttribute('stroke-opacity', '0.32');
+          cov.setAttribute('stroke-dasharray', '3 3');
+          capaCobertura.appendChild(cov);
+        }
+
+        const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+        g.setAttribute('transform', `translate(${pt.x.toFixed(1)}, ${pt.y.toFixed(1)})`);
+        g.setAttribute('class', 'parada-marker-node cursor-pointer');
+
+        const nombreCorto = parada.nombre.replace(/^Parada\s+/i, '').split('/')[0].trim();
+        const badgeFill = mapState.temaClaro ? '#071936' : '#030B18';
+
+        g.innerHTML = `
+          ${parada.activa ? `<circle class="svg-pulse-ring" r="10" fill="#00E5FF" fill-opacity="0.45" />` : ''}
+          <circle r="7.5" fill="${parada.activa ? '#00E5FF' : '#64748B'}" stroke="#FFFFFF" stroke-width="2" filter="${parada.activa ? 'url(#cyan-glow)' : ''}" />
+          <circle r="2.5" fill="#030B18" />
+          ${
+            mapState.mostrarEtiquetas
+              ? `<g transform="translate(11, -9)">
+                  <rect x="0" y="0" width="${Math.max(nombreCorto.length * 6.2 + 14, 70)}" height="18" rx="5" fill="${badgeFill}" fill-opacity="0.92" stroke="${parada.activa ? '#38BDF8' : '#64748B'}" stroke-width="0.9" />
+                  <text x="7" y="12.5" fill="#F0F8FF" font-family="Inter, sans-serif" font-size="9.5" font-weight="600">${nombreCorto}</text>
+                </g>`
+              : ''
+          }
+        `;
+
+        g.addEventListener('click', (e) => {
+          e.stopPropagation();
+          paradaSeleccionadaId = parada.id;
+          actualizarVisorClaveValor();
+          abrirPopoverMapa(parada);
+        });
+
+        capaMarcadores.appendChild(g);
+      });
+    }
+
+    function abrirPopoverMapa(parada) {
+      const pop = document.getElementById('map-stop-popover');
+      document.getElementById('pop-id').textContent = `parada:${parada.id}`;
+      document.getElementById('pop-nombre').textContent = parada.nombre;
+      document.getElementById('pop-ubicacion').innerHTML = `<i class="fa-solid fa-location-dot text-cyan-300 mr-1"></i>${parada.colonia}, ${parada.municipio}`;
+      document.getElementById('pop-coords').textContent = `${parada.latitud}, ${parada.longitud}`;
+      document.getElementById('pop-rutas').innerHTML = parada.rutas
+        .map(r => `<span class="px-2 py-0.5 rounded bg-sky-500/20 border border-sky-400/35 text-cyan-300 text-[10px] font-semibold">${r}</span>`)
+        .join('');
+
+      document.getElementById('pop-btn-json').onclick = () => {
+        paradaSeleccionadaId = parada.id;
+        actualizarVisorClaveValor();
+        document.getElementById('visor-kv-json').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      };
+      document.getElementById('pop-btn-editar').onclick = () => {
+        cerrarPopoverMapa();
+        cargarParadaParaEditar(parada.id);
+      };
+
+      pop.classList.remove('hidden');
+    }
+
+    function cerrarPopoverMapa() {
+      document.getElementById('map-stop-popover').classList.add('hidden');
+    }
+
+    function ubicarParadaEnMapa(id) {
+      const parada = paradas.find(p => p.id === id);
+      if (!parada) return;
+      paradaSeleccionadaId = parada.id;
+      actualizarVisorClaveValor();
+
+      document.getElementById('seccion-mapa').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      const pt = geoToSvg(parada.latitud, parada.longitud);
+      mapState.scale = 2.35;
+      mapState.tx = 500 - pt.x * mapState.scale;
+      mapState.ty = 310 - pt.y * mapState.scale;
+      aplicarTransformMapa();
+      abrirPopoverMapa(parada);
+    }
+
+    function enfocarMapaParaCaptura() {
+      document.getElementById('seccion-mapa').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      mostrarToast('Selecciona un punto', 'Haz clic en cualquier vialidad del mapa para rellenar latitud y longitud.', 'info');
+    }
+
+    // =========================================================================
+    // 7. CRUD DE PARADAS (CREAR, LISTAR, EDITAR, ELIMINAR)
+    // =========================================================================
+    function renderizarListaParadas() {
+      const cont = document.getElementById('lista-paradas');
+      const filtroTexto = document.getElementById('buscador-paradas').value.toLowerCase().trim();
+      const filtroEstado = document.getElementById('filtro-estado').value;
+
+      const listaFiltrada = paradas.filter(p => {
+        const coincideEstado =
+          filtroEstado === 'todas' ||
+          (filtroEstado === 'activas' && p.activa) ||
+          (filtroEstado === 'inactivas' && !p.activa);
+        const texto = `${p.id} ${p.nombre} ${p.colonia} ${p.municipio} ${p.rutas.join(' ')}`.toLowerCase();
+        return coincideEstado && (!filtroTexto || texto.includes(filtroTexto));
+      });
+
+      document.getElementById('contador-lista-badge').textContent = `${listaFiltrada.length} / ${paradas.length}`;
+      cont.innerHTML = '';
+
+      if (listaFiltrada.length === 0) {
+        cont.innerHTML = `
+          <div class="p-8 text-center rounded-2xl bg-navy-950/60 border border-sky-400/20">
+            <i class="fa-solid fa-route text-2xl text-sky-400/60 mb-2"></i>
+            <p class="text-sm font-semibold text-sky-100">No hay paradas que coincidan con el filtro</p>
+            <p class="text-xs text-sky-300/70 mt-1">Registra una nueva parada o limpia el campo de búsqueda.</p>
+          </div>
+        `;
+        return;
+      }
+
+      listaFiltrada.forEach((parada, idx) => {
+        const seleccionada = parada.id === paradaSeleccionadaId;
+        const card = document.createElement('article');
+        card.className = `p-4 rounded-2xl bg-navy-950/80 border transition-all animate-card-in ${
+          seleccionada ? 'border-cyan-300/70 shadow-lg shadow-cyan-400/10' : 'border-sky-400/20 hover:border-cyan-400/45'
+        }`;
+        card.style.animationDelay = `${Math.min(idx * 30, 220)}ms`;
+
+        const rutasHtml = parada.rutas.length > 0
+          ? parada.rutas.map(r => `<span class="px-2 py-0.5 rounded-md bg-sky-500/15 border border-sky-400/30 text-cyan-300 text-[11px] font-medium">${r}</span>`).join('')
+          : `<span class="text-xs text-slate-400">Sin rutas</span>`;
+
+        card.innerHTML = `
+          <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-2">
+            <div>
+              <div class="flex items-center gap-2 flex-wrap mb-1">
+                <span class="font-mono text-[11px] px-2 py-0.5 rounded-md bg-blue-950 border border-sky-400/35 text-cyan-300 font-semibold">
+                  parada:${parada.id}
+                </span>
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
+                  parada.activa
+                    ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-400/35'
+                    : 'bg-slate-600/25 text-slate-300 border border-slate-500/40'
+                }">
+                  <span class="w-1.5 h-1.5 rounded-full ${parada.activa ? 'bg-emerald-400' : 'bg-slate-400'}"></span>
+                  ${parada.activa ? 'Activa' : 'Inactiva'}
+                </span>
+              </div>
+              <h3 class="text-base font-bold text-white leading-snug">${parada.nombre}</h3>
+            </div>
+            <div class="text-left sm:text-right shrink-0">
+              <span class="block text-[11px] font-mono text-sky-300/85">${parada.latitud}, ${parada.longitud}</span>
+              <span class="text-[11px] text-sky-200/75"><i class="fa-solid fa-location-dot text-cyan-300 mr-1"></i>${parada.colonia}, ${parada.municipio}</span>
+            </div>
+          </div>
+
+          <div class="mt-3 flex flex-wrap gap-1.5">${rutasHtml}</div>
+
+          <div class="mt-3.5 pt-3 border-t border-sky-400/15 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" onclick="ubicarParadaEnMapa('${parada.id}')" class="px-3 py-1.5 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/35 border border-cyan-400/35 text-cyan-300 text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer">
+                <i class="fa-solid fa-map-pin"></i> Ver en mapa
+              </button>
+              <button type="button" onclick="seleccionarClaveVisor('${parada.id}')" class="px-3 py-1.5 rounded-xl bg-sky-500/15 hover:bg-sky-500/30 border border-sky-400/30 text-sky-200 text-xs font-mono font-semibold flex items-center gap-1.5 transition cursor-pointer">
+                <i class="fa-solid fa-code"></i> Inspeccionar JSON
+              </button>
+            </div>
+
+            <div class="flex gap-1.5">
+              <button type="button" onclick="cargarParadaParaEditar('${parada.id}')" class="px-3 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/35 text-amber-300 text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer">
+                <i class="fa-solid fa-pen-to-square"></i> Editar
+              </button>
+              <button type="button" onclick="solicitarEliminar('${parada.id}')" class="px-3 py-1.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/35 border border-rose-400/35 text-rose-300 text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer">
+                <i class="fa-solid fa-trash"></i> Eliminar
+              </button>
+            </div>
+          </div>
+        `;
+        cont.appendChild(card);
+      });
+    }
+
+    function seleccionarClaveVisor(id) {
+      paradaSeleccionadaId = id;
+      actualizarVisorClaveValor();
+      renderizarListaParadas();
+    }
+
+    function agregarRutaRapida(ruta) {
+      const input = document.getElementById('rutas');
+      const lista = input.value.split(',').map(r => r.trim()).filter(Boolean);
+      if (!lista.includes(ruta)) {
+        lista.push(ruta);
+        input.value = lista.join(', ');
+      }
+    }
+
+    function generarIdUnico() {
+      const sufijo = Math.floor((1 + Math.random()) * 0x10000000).toString(16).substring(1, 7);
+      return `pue-${sufijo}`;
+    }
+
+    document.getElementById('form-parada').addEventListener('submit', (e) => {
+      e.preventDefault();
+
+      const idEdit = document.getElementById('parada-id').value.trim();
+      const nombre = document.getElementById('nombre').value.trim();
+      const colonia = document.getElementById('colonia').value.trim();
+      const municipio = document.getElementById('municipio').value.trim() || 'Puebla';
+      const latitud = parseFloat(document.getElementById('latitud').value);
+      const longitud = parseFloat(document.getElementById('longitud').value);
+      const activa = document.getElementById('activa').value === 'true';
+      const diaPico = document.getElementById('dia-pico').value;
+      const rutas = document.getElementById('rutas').value.split(',').map(r => r.trim()).filter(Boolean);
+
+      if (Number.isNaN(latitud) || Number.isNaN(longitud)) {
+        mostrarToast('Coordenadas inválidas', 'Verifica los valores numéricos de latitud y longitud.', 'error');
+        return;
+      }
+
+      if (idEdit) {
+        const idx = paradas.findIndex(p => p.id === idEdit);
+        if (idx !== -1) {
+          paradas[idx] = {
+            ...paradas[idx],
+            nombre,
+            colonia,
+            municipio,
+            latitud,
+            longitud,
+            rutas,
+            activa,
+            dia_pico: diaPico
+          };
+          paradaSeleccionadaId = idEdit;
+          guardarDatos();
+          mostrarToast('Parada actualizada', `Llave parada:${idEdit} guardada en formato JSON.`, 'success');
+        }
+      } else {
+        const nuevoId = generarIdUnico();
+        const nueva = {
+          id: nuevoId,
+          nombre,
+          colonia,
+          municipio,
+          latitud,
+          longitud,
+          rutas,
+          activa,
+          dia_pico: diaPico,
+          afluencia_diaria: Math.floor(4500 + Math.random() * 5500),
+          creado_en: new Date().toISOString()
+        };
+        paradas.unshift(nueva);
+        paradaSeleccionadaId = nuevoId;
+        guardarDatos();
+        mostrarToast('Parada registrada', `Clave parada:${nuevoId} agregada correctamente.`, 'success');
+      }
+
+      if (mapState.pinCaptura) {
+        mapState.pinCaptura = null;
+        dibujarPinCaptura();
+      }
+
+      limpiarFormulario();
+      refrescarTodo();
+    });
+
+    function cargarParadaParaEditar(id) {
+      const p = paradas.find(item => item.id === id);
+      if (!p) return;
+
+      document.getElementById('parada-id').value = p.id;
+      document.getElementById('nombre').value = p.nombre;
+      document.getElementById('colonia').value = p.colonia;
+      document.getElementById('municipio').value = p.municipio || 'Puebla';
+      document.getElementById('latitud').value = p.latitud;
+      document.getElementById('longitud').value = p.longitud;
+      document.getElementById('rutas').value = p.rutas.join(', ');
+      document.getElementById('activa').value = String(p.activa);
+      document.getElementById('dia-pico').value = p.dia_pico || 'Viernes';
+
+      document.getElementById('titulo-formulario').textContent = `Editar ${p.id}`;
+      document.getElementById('form-icon').className = 'fa-solid fa-pen';
+      document.getElementById('modo-edicion-badge').classList.remove('hidden');
+      document.getElementById('btn-cancelar').classList.remove('hidden');
+      document.getElementById('btn-guardar').innerHTML = `<i class="fa-solid fa-check"></i><span>Actualizar Parada</span>`;
+
+      document.getElementById('panel-formulario').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    function limpiarFormulario() {
+      document.getElementById('form-parada').reset();
+      document.getElementById('parada-id').value = '';
+      document.getElementById('municipio').value = 'Puebla';
+      document.getElementById('titulo-formulario').textContent = 'Registrar Parada';
+      document.getElementById('form-icon').className = 'fa-solid fa-plus';
+      document.getElementById('modo-edicion-badge').classList.add('hidden');
+      document.getElementById('btn-cancelar').classList.add('hidden');
+      document.getElementById('btn-guardar').innerHTML = `<i class="fa-solid fa-floppy-disk"></i><span>Guardar Parada</span>`;
+    }
+
+    document.getElementById('btn-cancelar').addEventListener('click', limpiarFormulario);
+
+    function solicitarEliminar(id) {
+      const p = paradas.find(item => item.id === id);
+      if (!p) return;
+      idPendienteEliminar = id;
+      document.getElementById('modal-eliminar-clave').textContent = `DEL parada:${p.id}`;
+      document.getElementById('modal-eliminar-nombre').textContent = p.nombre;
+      document.getElementById('modal-eliminar').classList.remove('hidden');
+    }
+
+    function cerrarModalEliminar() {
+      idPendienteEliminar = null;
+      document.getElementById('modal-eliminar').classList.add('hidden');
+    }
+
+    document.getElementById('btn-confirmar-eliminar').addEventListener('click', () => {
+      if (!idPendienteEliminar) return;
+      const target = paradas.find(item => item.id === idPendienteEliminar);
+      paradas = paradas.filter(item => item.id !== idPendienteEliminar);
+      if (paradaSeleccionadaId === idPendienteEliminar) {
+        paradaSeleccionadaId = paradas[0]?.id || '';
+      }
+      guardarDatos();
+      cerrarModalEliminar();
+      refrescarTodo();
+      if (target) {
+        mostrarToast('Parada eliminada', `Se eliminó la clave parada:${target.id}.`, 'success');
+      }
+    });
+
+    // =========================================================================
+    // 8. SINCRONIZACIÓN, TOASTS Y ARRANQUE
+    // =========================================================================
+    function sincronizarClaves() {
+      const ico = document.getElementById('icon-sync');
+      ico.classList.add('fa-spin');
+      const ms = Math.floor(8 + Math.random() * 9);
+      document.getElementById('redis-ping-badge').textContent = `PING: PONG (${ms}ms)`;
+      setTimeout(() => {
+        ico.classList.remove('fa-spin');
+        refrescarTodo();
+        mostrarToast('Lista actualizada', `${paradas.length} llaves parada:* verificadas (${ms}ms).`, 'success');
+      }, 350);
+    }
+
+    function mostrarToast(titulo, desc, tipo = 'success') {
+      const banner = document.getElementById('toast-banner');
+      const iconEl = document.getElementById('toast-icon');
+      document.getElementById('toast-title').textContent = titulo;
+      document.getElementById('toast-desc').textContent = desc;
+
+      banner.className = 'fixed bottom-5 right-5 z-50 max-w-md px-4 py-3.5 rounded-2xl shadow-2xl border backdrop-blur-xl flex items-center gap-3 animate-card-in';
+      if (tipo === 'success') {
+        banner.classList.add('bg-navy-900/95', 'border-cyan-400/50', 'text-white');
+        iconEl.innerHTML = '<i class="fa-solid fa-circle-check text-cyan-300"></i>';
+      } else if (tipo === 'error') {
+        banner.classList.add('bg-rose-950/95', 'border-rose-400/50', 'text-white');
+        iconEl.innerHTML = '<i class="fa-solid fa-circle-exclamation text-rose-400"></i>';
+      } else {
+        banner.classList.add('bg-navy-900/95', 'border-sky-400/50', 'text-white');
+        iconEl.innerHTML = '<i class="fa-solid fa-circle-info text-sky-300"></i>';
+      }
+
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(ocultarToast, 3600);
+    }
+
+    function ocultarToast() {
+      document.getElementById('toast-banner').classList.add('hidden');
+    }
+
+    function refrescarTodo() {
+      actualizarMetricasMemoria();
+      actualizarKPIs();
+      actualizarVisorClaveValor();
+      renderizarListaParadas();
+      renderizarMarcadoresMapa();
+      actualizarGraficaColonias();
+    }
+
+    document.getElementById('buscador-paradas').addEventListener('input', renderizarListaParadas);
+    document.getElementById('filtro-estado').addEventListener('change', renderizarListaParadas);
+
+    window.addEventListener('load', () => {
+      cargarDatos();
+      iniciarSelectoresDia();
+      renderizarLugaresDia('Todos');
+      iniciarGraficas();
+      iniciarMapaVectorial();
+      refrescarTodo();
+    });
+  </script>
+</body>
+</html>>>>>>>>>>>>>>>>>>>>>>
